@@ -1,15 +1,3 @@
-export function topicSlug(label: string) {
-  return label
-    .trim()
-    .normalize("NFKC")
-    .toLowerCase()
-    .replace(/\s+/g, "-")
-    .replace(
-      /[^a-z0-9-]/gu,
-      (char) => "_" + char.codePointAt(0)!.toString(16) + "_",
-    );
-}
-
 export const postDate = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
   timeZone: "UTC",

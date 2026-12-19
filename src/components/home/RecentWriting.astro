@@ -21,7 +21,7 @@ const posts = showAll ? entries : entries.slice(0, 3);
       </a>
     </SectionHeader>
   )}
-  {showAll && posts.length > 0 && (
+  {showAll && posts.some((post) => post.data.tags.length > 0) && (
     <TagFilter tags={[...new Set(posts.flatMap((p) => p.data.tags))].sort()} />
   )}
   {posts.length ? (

@@ -1,12 +1,6 @@
 import { expect, test } from "bun:test";
 import { recentPosts, related } from "../../src/lib/content";
-import { readingMinutes, topicSlug } from "../../src/lib/writing";
-
-test("topic paths normalize whitespace and preserve technical distinctions", () => {
-  expect(topicSlug(" Web  Dev ")).toBe("web-dev");
-  expect(new Set(["C", "C#", "C++"].map(topicSlug)).size).toBe(3);
-  expect(topicSlug("I/O")).not.toContain("/");
-});
+import { readingMinutes } from "../../src/lib/writing";
 
 test("reading estimates use a one-minute minimum", () => {
   expect(readingMinutes()).toBe(1);

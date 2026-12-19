@@ -1,5 +1,4 @@
 ---
-import { topicSlug } from "../../lib/writing";
 interface Props {
   tags: string[];
 }
@@ -7,7 +6,7 @@ interface Props {
 
 {Astro.props.tags.map((tag) => (
   <a
-    href={`/tags/${topicSlug(tag)}/`}
+    href={`/blog/?topic=${encodeURIComponent(tag)}`}
     class="text-accent text-sm hover:underline"
   >
     #{tag}

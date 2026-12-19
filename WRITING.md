@@ -20,6 +20,8 @@ Add the article body here.
 
 Replace the example date and text. Set `draft: false` when ready to publish. Drafts have no public route. The date controls sorting, not scheduling. To preview a published article locally, switch the flag locally and restore it before committing if the article is unfinished.
 
+Published articles supply the Topics filter on the Writing page through their "tags" field. Use consistent spelling and capitalization across articles.
+
 ## Optional fields
 
 | Field | Example | Effect |
@@ -44,4 +46,4 @@ import Demo from "../../components/blog/Demo.astro";
 />
 ```
 
-Run `bun run check`, `bun test` and `bun run build`. Verify the article, topic links and `/rss.xml` before publishing.
+Run `bun run check`, `bun test` and `bun run build`. Verify the article and `/rss.xml` before publishing.

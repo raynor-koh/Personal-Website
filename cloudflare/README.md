@@ -1,6 +1,6 @@
 # Canonical domain
 
-Build with `bun run build` and deploy `dist/` so the Pagefind index and Pages rules are included.
+Build with `bun run build` and deploy `dist/` so the Pages rules are included.
 
 Cloudflare Pages serves the path redirects in `public/_redirects`. The apex redirect needs a Cloudflare Bulk Redirect rule on the account serving the domain.
 

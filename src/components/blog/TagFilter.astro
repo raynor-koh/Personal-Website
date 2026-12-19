@@ -5,9 +5,10 @@ interface Props {
 ---
 
 <div id="tag-filter" hidden>
+  <h2 class="label mb-3">Topics</h2>
   <div
     role="group"
-    aria-label="Filter writing by tag"
+    aria-label="Filter writing by topic"
     class="flex flex-wrap gap-2"
   >
     {["", ...Astro.props.tags].map((tag) => (
@@ -33,7 +34,7 @@ interface Props {
         "#writing [data-tags]",
       );
       function refresh() {
-        const selected = new URLSearchParams(location.search).get("tag") || "";
+        const selected = new URLSearchParams(location.search).get("topic") || "";
         for (const button of buttons)
           button.setAttribute(
             "aria-pressed",
@@ -48,13 +49,13 @@ interface Props {
         status.className = count ? "sr-only" : "mt-5 text-secondary";
         status.textContent = count
           ? `${count} ${count === 1 ? "article" : "articles"} shown`
-          : "No articles match this tag. Select All to clear the filter.";
+          : "No articles match this topic. Select All to clear the filter.";
       }
       for (const button of buttons)
         button.onclick = () => {
           const url = new URL(location.href);
-          if (button.value) url.searchParams.set("tag", button.value);
-          else url.searchParams.delete("tag");
+          if (button.value) url.searchParams.set("topic", button.value);
+          else url.searchParams.delete("topic");
           history.replaceState(history.state, "", url);
           refresh();
         };

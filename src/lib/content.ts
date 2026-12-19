@@ -32,7 +32,7 @@ export function recentPosts(posts: Post[]) {
     );
 }
 
-export function topics({ data }: Entry) {
+function topics({ data }: Entry) {
   return "tags" in data ? data.tags : data.categories;
 }
 

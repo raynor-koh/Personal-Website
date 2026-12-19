@@ -2,7 +2,6 @@
 import { getCollection, render, type CollectionEntry } from "astro:content";
 import ArticleLayout from "../../layouts/ArticleLayout.astro";
 import { published, related, recentPosts } from "../../lib/content";
-import TopicLinks from "../../components/blog/TopicLinks.astro";
 import { ArrowUpRight } from "@lucide/astro";
 
 export async function getStaticPaths() {
@@ -61,7 +60,6 @@ const date = new Intl.DateTimeFormat("en", {
         <span>Completed {date.format(data.completedAt)}</span>
       )}
       <span>{data.technologies.join(" · ")}</span>
-      <TopicLinks tags={data.categories} />
     </div>
   </div>
   <Content />

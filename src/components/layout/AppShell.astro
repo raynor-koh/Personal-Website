@@ -4,7 +4,6 @@ import Brand from "./Brand.astro";
 import PrimaryNavigation from "./PrimaryNavigation.astro";
 import ThemeToggle from "../ui/ThemeToggle.astro";
 import SocialLinks from "./SocialLinks.astro";
-import SearchLink from "../ui/SearchLink.astro";
 ---
 
 <a href="#main" class="fixed z-50 -top-24 left-4 bg-surface p-3 focus:top-3">
@@ -14,11 +13,10 @@ import SearchLink from "../ui/SearchLink.astro";
 <div class="lg:ml-60">
   <div class="mx-auto max-w-[1360px] px-5 md:px-9 xl:px-14">
     <header id="top" class="py-4">
-      <div class="flex items-center justify-between">
+      <div class="flex items-center justify-between lg:justify-end">
         <div class="lg:hidden">
           <Brand />
         </div>
-        <SearchLink />
         <ThemeToggle />
       </div>
       <nav aria-label="Primary" class="hidden md:block lg:hidden mt-4">
