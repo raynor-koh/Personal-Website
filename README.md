@@ -1,43 +1,44 @@
-# Astro Starter Kit: Minimal
+# Raynor Koh’s personal website
+
+[www.raynorkoh.dev](https://www.raynorkoh.dev) is a static portfolio and technical blog built with Astro 7, MDX, TypeScript 6 and Tailwind CSS 4.
+
+The home page highlights selected projects, recent writing, work experience and education. Visitors can browse the full project list at `/projects/`, filter articles by topic at `/blog/` and subscribe at `/rss.xml`.
+
+## Run locally
+
+Install Bun and Node.js 22.23.4 or newer. From the repository root, run
 
 ```sh
-bun create astro@latest -- --template minimal
+bun install --frozen-lockfile
+bun run dev --background
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+Open [localhost:4321](http://localhost:4321). Use `bun run dev status` to check the server, `bun run dev logs` to inspect its output and `bun run dev stop` to stop it.
 
-## 🚀 Project Structure
+## Update the site
 
-Inside of your Astro project, you'll see the following folders and files:
+| Change                  | Where to edit                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| Bio and social links    | [Profile](src/data/profile.ts) and [home introduction](src/components/home/HeroSection.astro) |
+| Work and education      | [Experience](src/data/experience.ts) and [education](src/data/education.ts)                   |
+| Navigation              | [Navigation entries](src/data/navigation.ts)                                                  |
+| Projects                | [Project MDX files](src/content/projects/)                                                    |
+| Articles and topics     | [Writing guide](WRITING.md)                                                                   |
+| Theme and shared styles | [Global CSS](src/styles/global.css)                                                           |
 
-```text
-/
-├── public/
-├── src/
-│   └── pages/
-│       └── index.astro
-└── package.json
+To add a project, copy an existing MDX file under a new filename and update its metadata and body. The filename determines the project URL. Set `draft: true` while editing. The home page shows up to three published projects marked `featured: true`, with lower `order` values first. See the [collection schemas](src/content.config.ts) for the available fields.
+
+## World Radio
+
+Select **Try radio** to start listening. The browser fetches stations from Radio Browser and plays streams directly, so no API key or backend is required. Live playback needs an internet connection and depends on station availability. The player stays active during site navigation and lets listeners revisit recent stations.
+
+## Verify and deploy
+
+```sh
+bun run check
+bun test
+bun run build
+bun run preview
 ```
 
-Astro looks for `.astro` or `.md` files in the `src/pages/` directory. Each page is exposed as a route based on its file name.
-
-There's nothing special about `src/components/`, but that's where we like to put any Astro/React/Vue/Svelte/Preact components.
-
-Any static assets, like images, can be placed in the `public/` directory.
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `bun install`             | Installs dependencies                            |
-| `bun dev`             | Starts local dev server at `localhost:4321`      |
-| `bun build`           | Build your production site to `./dist/`          |
-| `bun preview`         | Preview your build locally, before deploying     |
-| `bun astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `bun astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+The build writes the static site to `dist/`. Deploy that directory to Cloudflare Pages. See the [domain setup guide](cloudflare/README.md) for redirects and canonical domain checks.
