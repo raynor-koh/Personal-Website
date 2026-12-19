@@ -3,8 +3,8 @@ import { experience } from "../../data/experience";
 ---
 
 <section id="experience">
-  <h2>Work</h2>
-  <ul class="space-y-6">
+  <h2 class="text-2xl font-bold tracking-tight mb-5">Work</h2>
+  <ul class="space-y-6 max-w-[760px]">
     {experience.map(({ company, period, role, highlights = [] }) => (
       <li class="grid gap-1 sm:grid-cols-[11rem_1fr] sm:gap-5">
         <p class="text-sm text-secondary tabular-nums sm:pt-1">{period}</p>

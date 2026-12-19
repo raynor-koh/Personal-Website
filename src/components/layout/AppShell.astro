@@ -1,29 +1,44 @@
 ---
+import Sidebar from "./Sidebar.astro";
+import Brand from "./Brand.astro";
 import PrimaryNavigation from "./PrimaryNavigation.astro";
+import MobileNavigation from "./MobileNavigation.astro";
 import ThemeToggle from "../ui/ThemeToggle.astro";
 import { profile } from "../../data/profile";
 ---
 
-<a class="absolute -top-24 left-4 bg-surface p-3 focus:top-3" href="#main">
+<a href="#main" class="fixed z-50 -top-24 left-4 bg-surface p-3 focus:top-3">
   Skip to content
 </a>
-<div class="site-column" id="top">
-  <header class="flex flex-wrap items-center gap-x-6 gap-y-2 py-5 border-b">
-    <a href="/" class="mr-auto font-bold tracking-tight text-lg">
-      {profile.name}
-      <span class="text-accent" aria-hidden="true">
-        .
-      </span>
-    </a>
-    <PrimaryNavigation />
-    <ThemeToggle />
-  </header>
-  <main id="main" tabindex="-1" class="py-10 sm:py-14">
-    <slot />
-  </main>
-  <footer class="flex flex-wrap items-center gap-x-5 gap-y-2 border-t py-7 text-sm text-secondary">
-    <span class="mr-auto">© {profile.name}</span>
-    <a href={profile.github}>GitHub</a>
-    <a href="#top">Back to top ↑</a>
-  </footer>
+<Sidebar />
+<div class="lg:ml-60">
+  <div class="mx-auto max-w-[1360px] px-5 md:px-9 xl:px-14">
+    <header id="top" class="py-4">
+      <div class="flex items-center justify-between">
+        <div class="lg:hidden">
+          <Brand />
+        </div>
+        <span class="hidden lg:block label">Portfolio & blog</span>
+        <ThemeToggle />
+      </div>
+      <nav aria-label="Primary" class="hidden md:block lg:hidden mt-4">
+        <PrimaryNavigation />
+      </nav>
+    </header>
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <div class="mt-12 border-t py-7 flex gap-4 flex-wrap text-sm text-secondary">
+      <span class="mr-auto">© {profile.name}</span>
+      <a class="hover:text-accent lg:hidden" href={profile.github}>
+        GitHub
+      </a>
+      <a class="hover:text-accent" href="#top">
+        Back to top ↑
+      </a>
+    </div>
+  </div>
 </div>
+<footer class="fixed inset-x-0 bottom-0 bg-sidebar md:hidden">
+  <MobileNavigation />
+</footer>

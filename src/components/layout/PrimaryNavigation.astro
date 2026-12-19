@@ -2,30 +2,26 @@
 import { navigation } from "../../data/navigation";
 ---
 
-<nav
-  aria-label="Primary"
-  class="order-last sm:order-none w-full sm:w-auto flex gap-6 text-sm font-medium text-secondary"
->
-  {navigation.map(({ label, href }) => (
-    <a
-      class="py-2 [&[aria-current]]:text-primary [&[aria-current]]:underline decoration-accent decoration-2 underline-offset-8"
-      href={href}
-      aria-current={Astro.url.pathname === href ? "page" : undefined}
-    >
-      {label}
-    </a>
+<ul class="flex lg:flex-col lg:gap-1">
+  {navigation.map(([label, url, Icon]) => (
+    <li class="flex-1 lg:flex-none">
+      <a
+        href={url}
+        aria-current={url === Astro.url.pathname ? "page" : undefined}
+        class="nav-item"
+      >
+        <Icon size={20} />
+        {label}
+      </a>
+    </li>
   ))}
-</nav>
+</ul>
 <script>
-  const links = document.querySelectorAll<HTMLAnchorElement>("header nav a");
   function updateNavigation() {
-    const section = Array.from(links).find(
-      (link) => link.hash && link.hash === location.hash,
-    );
-    for (const link of links) {
-      if (section === link) link.setAttribute("aria-current", "location");
-      else if (!section && link.getAttribute("href") === location.pathname)
-        link.setAttribute("aria-current", "page");
+    const current = location.pathname + (location.hash === "#top" ? "" : location.hash);
+    for (const link of document.querySelectorAll(".nav-item")) {
+      if (link.getAttribute("href") === current)
+        link.setAttribute("aria-current", current.includes("#") ? "location" : "page");
       else link.removeAttribute("aria-current");
     }
   }
