@@ -26,7 +26,7 @@ const Heading = showAll ? "h2" : "h3";
   {projects.length ? (
     <ul class="mt-5 grid sm:grid-cols-2 md:grid-cols-3 gap-4">
       {projects.map(({ id, data }, index) => (
-        <li class="relative rounded-2xl border bg-surface overflow-hidden hover:border-accent focus-within:border-accent">
+        <li class="relative flex flex-col rounded-2xl border bg-surface overflow-hidden hover:border-accent focus-within:border-accent">
           {data.cover ? (
             <Image
               src={data.cover}
@@ -39,7 +39,7 @@ const Heading = showAll ? "h2" : "h3";
               <Layers />
             </div>
           )}
-          <div class="p-5">
+          <div class="flex flex-1 flex-col items-start p-5">
             <Heading class="font-bold tracking-tight">
               <a
                 href={`/projects/${id}/`}
@@ -58,7 +58,7 @@ const Heading = showAll ? "h2" : "h3";
             )}
             {showAll && data.githubUrl && (
               <a
-                class="relative inline-flex items-center gap-1 text-sm text-accent mt-4 hover:underline"
+                class="relative inline-flex items-center gap-1 text-sm text-accent mt-auto pt-4 hover:underline"
                 href={data.githubUrl}
                 aria-label={`${data.title} repository on GitHub`}
               >
