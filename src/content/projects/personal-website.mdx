@@ -20,6 +20,6 @@ I wanted visitors to be able to scan projects quickly and then focus on a single
 
 Each project lives in one MDX file. Its metadata supplies the title, artwork, categories and links for the gallery. The body becomes the project page. Astro validates the metadata at build time and generates a static HTML page for each published entry.
 
-## Keeping filters shareable
+## Searching the site
 
-The category filter stores its selection in the URL. For example, [the Web filter](/projects/?category=Web) opens the gallery with web projects selected. Without JavaScript, the complete project list remains available.
+Pagefind indexes published project pages and articles after Astro builds the site. Searching for [Flutter](/search/?q=Flutter), for example, brings up RobinBank. The browser loads the search index only when someone runs a search.

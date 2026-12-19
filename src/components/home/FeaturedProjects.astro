@@ -12,9 +12,6 @@ const entries = await getCollection("projects");
 const projects = showAll
   ? publishedProjects(entries)
   : featuredProjects(entries).slice(0, 3);
-const categories = [
-  ...new Set(projects.flatMap((p) => p.data.categories)),
-].sort();
 const Heading = showAll ? "h2" : "h3";
 ---
 
@@ -26,34 +23,10 @@ const Heading = showAll ? "h2" : "h3";
       </a>
     </SectionHeader>
   )}
-  {showAll && categories.length > 1 && (
-    <div id="project-filters" hidden>
-      <div
-        role="group"
-        aria-label="Filter by category"
-        class="flex gap-2 flex-wrap"
-      >
-        {["", ...categories].map((category) => (
-          <button
-            type="button"
-            value={category}
-            aria-pressed={!category}
-            class="rounded-full px-4 py-2 text-sm bg-elevated hover:underline aria-pressed:bg-accent aria-pressed:text-canvas aria-pressed:font-semibold"
-          >
-            {category || "All"}
-          </button>
-        ))}
-      </div>
-      <p role="status" class="sr-only"></p>
-    </div>
-  )}
   {projects.length ? (
     <ul class="mt-5 grid sm:grid-cols-2 md:grid-cols-3 gap-4">
       {projects.map(({ id, data }, index) => (
-        <li
-          data-categories={JSON.stringify(data.categories)}
-          class="relative rounded-2xl border bg-surface overflow-hidden hover:border-accent focus-within:border-accent"
-        >
+        <li class="relative rounded-2xl border bg-surface overflow-hidden hover:border-accent focus-within:border-accent">
           {data.cover ? (
             <Image
               src={data.cover}
@@ -100,41 +73,3 @@ const Heading = showAll ? "h2" : "h3";
     <p class="mt-4 text-secondary">No projects to show yet.</p>
   )}
 </section>
-<script>
-  document.addEventListener("astro:page-load", () => {
-    const filters = document.querySelector<HTMLElement>("#project-filters");
-    if (filters) {
-      const buttons = Array.from(filters.querySelectorAll("button"));
-      const cards = document.querySelectorAll<HTMLElement>(
-        "#projects [data-categories]",
-      );
-      const status = filters.querySelector('[role="status"]')!;
-      function applyFilter() {
-        const value = new URLSearchParams(location.search).get("category");
-        const selected = buttons.find((b) => b.value === value)?.value ?? "";
-        for (const button of buttons)
-          button.setAttribute(
-            "aria-pressed",
-            String(button.value === selected),
-          );
-        let count = 0;
-        for (const card of cards) {
-          const categories: string[] = JSON.parse(card.dataset.categories!);
-          card.hidden = !!selected && !categories.includes(selected);
-          if (!card.hidden) count++;
-        }
-        status.textContent = `${count} ${count === 1 ? "project" : "projects"} shown`;
-      }
-      for (const button of buttons)
-        button.onclick = () => {
-          const url = new URL(location.href);
-          if (button.value) url.searchParams.set("category", button.value);
-          else url.searchParams.delete("category");
-          history.replaceState(history.state, "", url);
-          applyFilter();
-        };
-      applyFilter();
-      filters.hidden = false;
-    }
-  });
-</script>
