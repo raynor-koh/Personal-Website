@@ -1,4 +1,5 @@
 import { Directory, type Station } from "./directory";
+import { createWaveform } from "./waveform";
 
 type State =
   "idle" | "searching" | "connecting" | "live" | "paused" | "blocked" | "error";
@@ -11,13 +12,21 @@ export function initRadio() {
     play = button("play"),
     next = button("next"),
     mute = button("mute");
-  const dialog = root.querySelector("dialog")!;
+  const dialog = root.querySelector<HTMLDialogElement>(
+    'dialog[aria-labelledby="radio-question"]',
+  )!;
   const controls = root.querySelector<HTMLElement>("#controls")!;
   const title = root.querySelector<HTMLElement>("#station")!;
   const signal = root.querySelector<HTMLElement>("#signal")!;
   const volume = root.querySelector<HTMLInputElement>("#radio-volume")!;
-  const audio = new Audio();
+  const plain = new Audio();
+  let audio = plain;
   audio.preload = "none";
+  let wave: ReturnType<typeof createWaveform>;
+  const directOnly = new Set<string>();
+  const recent: Station[] = [];
+  const panel = root.querySelector<HTMLDialogElement>("#listening-history")!;
+  const historyButton = button("history");
   let directory: Directory | undefined;
   let state: State = "idle";
   let current: Station | undefined;
@@ -29,6 +38,40 @@ export function initRadio() {
   let attempts = 0;
   let previousIndex = -1;
   let connected = false;
+
+  function showHistory() {
+    const list = panel.querySelector("ol")!;
+    list.replaceChildren();
+    for (const station of recent) {
+      const item = document.createElement("li");
+      const choice = document.createElement("button");
+      choice.className =
+        "flex flex-col items-start w-full text-left gap-1 rounded-lg p-3 hover:bg-elevated";
+      const label = document.createElement("span");
+      label.className = "font-semibold";
+      label.textContent = station.name;
+      const country = document.createElement("span");
+      const playing = current?.url === station.url && state === "live";
+      country.className = playing ? "text-accent" : "text-secondary";
+      country.textContent =
+        (playing ? "Live · " : "") + regions.of(station.country);
+      choice.append(label, country);
+      choice.onclick = () => {
+        panel.close();
+        if (current?.url === station.url && state === "live") return;
+        attempts = 0;
+        previousIndex = -1;
+        connected = history.at(-1)?.url === station.url;
+        tune(station);
+      };
+      item.append(choice);
+      list.append(item);
+    }
+  }
+  historyButton.onclick = () => {
+    showHistory();
+    panel.showModal();
+  };
 
   function icon(control: HTMLButtonElement, label: string, second: boolean) {
     control.setAttribute("aria-label", label);
@@ -46,6 +89,8 @@ export function initRadio() {
       state === "live" || state === "connecting" || state === "searching";
     invite.hidden = !idle;
     controls.hidden = idle;
+    historyButton.hidden = idle || !recent.length;
+    if (panel.open) showHistory();
     const country = current ? regions.of(current.country) : "";
     const messages = {
       idle: "Discover live stations",
@@ -98,6 +143,7 @@ export function initRadio() {
   };
 
   function disconnect() {
+    wave?.stop();
     generation++;
     clearTimeout(timeout);
     audio.onplaying =
@@ -125,7 +171,10 @@ export function initRadio() {
     previousIndex = -1;
     state = "searching";
     render();
-    const station = await directory!.next(history.slice(-10), failed);
+    const station = await directory!.next(
+      recent.slice(0, 10).reverse(),
+      failed,
+    );
     if (token !== generation) return;
     if (!station) {
       state = "error";
@@ -137,6 +186,11 @@ export function initRadio() {
 
   function tune(station: Station) {
     disconnect();
+    const target =
+      wave?.ready && !directOnly.has(station.url) ? wave.audio : plain;
+    target.volume = audio.volume;
+    target.muted = audio.muted;
+    audio = target;
     const token = generation;
     current = station;
     state = "connecting";
@@ -154,20 +208,33 @@ export function initRadio() {
       state = "error";
       render();
     };
+    function streamError() {
+      if (token !== generation) return;
+      if (audio !== plain && state === "connecting") {
+        directOnly.add(station.url);
+        tune(station);
+      } else fail();
+    }
     function wait() {
       state = "connecting";
       render();
       clearTimeout(timeout);
       timeout = window.setTimeout(fail, 8000);
     }
-    audio.onerror = audio.onended = fail;
+    audio.onerror = streamError;
+    audio.onended = fail;
     audio.onwaiting = wait;
     audio.onplaying = () => {
       clearTimeout(timeout);
+      if (audio === wave?.audio) wave.start();
       if (!connected) {
         if (previousIndex >= 0) history.splice(previousIndex + 1);
         else history.push(station);
         if (history.length > 50) history.shift();
+        const index = recent.findIndex((entry) => entry.url === station.url);
+        if (index >= 0) recent.splice(index, 1);
+        recent.unshift(station);
+        if (recent.length > 50) recent.pop();
         connected = true;
         directory?.report(station);
       }
@@ -186,7 +253,7 @@ export function initRadio() {
         disconnect();
         state = "blocked";
         render();
-      } else fail();
+      } else streamError();
     });
   }
 
@@ -194,6 +261,12 @@ export function initRadio() {
   button("cancel-radio").onclick = () => dialog.close();
   button("start-radio").onclick = () => {
     dialog.close();
+    try {
+      wave = createWaveform(root.querySelector("canvas")!);
+      wave?.resume();
+    } catch {
+      // Playback can still use the unprocessed audio element.
+    }
     directory = new Directory();
     void randomStation();
     play.focus();
@@ -204,6 +277,7 @@ export function initRadio() {
       return;
     }
     attempts = 0;
+    wave?.resume();
     if (current) tune(current);
     else void randomStation();
   };
@@ -222,6 +296,14 @@ export function initRadio() {
     directory?.close();
     directory = undefined;
     history.length = 0;
+    recent.length = 0;
+    panel.querySelector("ol")!.replaceChildren();
+    directOnly.clear();
+    wave?.close();
+    wave = undefined;
+    plain.volume = audio.volume;
+    plain.muted = audio.muted;
+    audio = plain;
     failed.clear();
     attempts = 0;
     current = undefined;

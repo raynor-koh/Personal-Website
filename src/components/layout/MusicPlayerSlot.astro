@@ -1,6 +1,6 @@
 ---
 import {
-  Earth,
+  RotateCcwClock,
   Play,
   Pause,
   SkipBack,
@@ -10,15 +10,6 @@ import {
   X,
   Radio,
 } from "@lucide/astro";
-const waveform = Array.from({ length: 96 }, (_, i) => {
-  const height = Math.round(
-    2 +
-      Math.abs(
-        12 * Math.sin(i * 0.19) * Math.cos(i * 0.73) + 4 * Math.sin(i * 1.8),
-      ),
-  );
-  return `M${i * 5} ${20 - height}v${2 * height}`;
-}).join("");
 ---
 
 <section
@@ -27,12 +18,16 @@ const waveform = Array.from({ length: 96 }, (_, i) => {
   aria-label="World Radio"
   class="player flex items-center gap-2 sm:gap-4 h-14 md:h-18 px-3 sm:px-6 text-sm"
 >
-  <span
-    class="cover grid place-items-center size-9 md:size-11 shrink-0 rounded-lg"
-    aria-hidden="true"
+  <button
+    id="history"
+    hidden
+    aria-label="Listening history"
+    title="Listening history"
+    aria-haspopup="dialog"
+    class="shrink-0 rounded-full grid place-items-center size-9 hover:bg-elevated text-secondary hover:text-accent"
   >
-    <Earth size={24} />
-  </span>
+    <RotateCcwClock size={20} />
+  </button>
   <div class="min-w-0" role="status" aria-atomic="true">
     <p id="station" class="font-semibold truncate">
       World Radio
@@ -41,19 +36,23 @@ const waveform = Array.from({ length: 96 }, (_, i) => {
       Discover live stations
     </p>
   </div>
-  <svg
-    aria-hidden="true"
-    viewBox="0 0 480 40"
-    preserveAspectRatio="none"
-    class="wave hidden sm:block flex-1 h-8 text-accent"
-  >
-    <path
-      d={waveform}
+  <div class="wave relative min-w-0 flex-1 h-10 text-accent" aria-hidden="true">
+    <svg
+      class="absolute inset-0 size-full"
+      viewBox="0 0 600 40"
+      preserveAspectRatio="none"
+      fill="none"
       stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-    />
-  </svg>
+    >
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          opacity={0.2 + i * 0.09}
+          d={`M0 20 Q70 ${12 + i * 3} 120 20 T220 20 C275 ${-26 + i * 9} 310 ${66 - i * 9} 370 20 S460 ${36 - i * 4} 500 20 S560 12 600 20`}
+        />
+      ))}
+    </svg>
+    <canvas class="absolute inset-0 size-full" hidden></canvas>
+  </div>
   <button
     id="try-radio"
     hidden
@@ -103,7 +102,7 @@ const waveform = Array.from({ length: 96 }, (_, i) => {
     aria-describedby="radio-privacy"
     class="m-auto w-[min(26rem,90vw)] rounded-2xl border p-6 bg-surface text-primary backdrop:bg-black/70"
   >
-    <Earth class="text-accent mb-4" size={32} />
+    <Radio class="text-accent mb-4" size={32} />
     <h2 id="radio-question" class="text-xl font-bold">
       Listen to World Radio?
     </h2>
@@ -127,6 +126,31 @@ const waveform = Array.from({ length: 96 }, (_, i) => {
       </button>
     </div>
   </dialog>
+  <dialog
+    id="listening-history"
+    aria-labelledby="history-title"
+    class="m-auto w-[min(27rem,92vw)] max-h-[75dvh] rounded-2xl border bg-surface text-primary backdrop:bg-black/70"
+  >
+    <header class="sticky top-0 bg-surface border-b p-5">
+      <div class="flex items-center justify-between">
+        <h2 id="history-title" class="font-bold text-lg">
+          Listening history
+        </h2>
+        <form method="dialog">
+          <button
+            aria-label="Close history"
+            class="grid size-9 place-items-center hover:bg-elevated rounded-full"
+          >
+            <X size={18} />
+          </button>
+        </form>
+      </div>
+      <p class="text-secondary text-sm">
+        Choose a station to tune in live. Closing the radio clears this list.
+      </p>
+    </header>
+    <ol class="p-2 divide-y divide-line"></ol>
+  </dialog>
 </section>
 <script>
   import { initRadio } from "../../lib/radio/player";
@@ -140,13 +164,20 @@ const waveform = Array.from({ length: 96 }, (_, i) => {
       transparent 45%
     );
   }
-  .cover {
-    color: #08261b;
-    background: linear-gradient(145deg, #a6ffd1, #1ed760 55%, #11978a);
-  }
   .wave {
-    opacity: 0.4;
-    mask-image: linear-gradient(90deg, transparent, black 55%, transparent);
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      black 15%,
+      black 85%,
+      transparent
+    );
+  }
+  .wave:has(canvas:not([hidden])) svg {
+    display: none;
+  }
+  .player:has(#controls:not([hidden])) [role="status"] {
+    max-width: 30vw;
   }
   #controls button {
     display: grid;
@@ -166,8 +197,16 @@ const waveform = Array.from({ length: 96 }, (_, i) => {
     height: 3.5rem;
   }
   @media (max-width: 639px) {
-    .player:has(#controls:not([hidden])) .cover {
+    .player:has(#controls:not([hidden])) .wave {
       display: none;
+    }
+    .player:has(#controls:not([hidden])) {
+      gap: 0.25rem;
+      padding-inline: 0.375rem;
+    }
+    .player:has(#controls:not([hidden])) [role="status"] {
+      max-width: none;
+      flex: 1;
     }
   }
   @media (max-width: 359px) {
