@@ -52,7 +52,7 @@
     padding-bottom: var(--bottom);
     overflow-wrap: anywhere;
   }
-  footer {
+  .radio-dock {
     padding-bottom: env(safe-area-inset-bottom);
   }
 
@@ -77,14 +77,14 @@
     min-height: 100dvh;
     padding-bottom: 0;
   }
-  html:not(.reading) body > footer {
+  .radio-dock {
     position: sticky;
     inset-inline: auto;
     margin-top: auto;
   }
 }
 html.reading {
-  --bottom: 0px;
+  --bottom: calc(57px + env(safe-area-inset-bottom));
 }
 .label {
   @apply text-xs font-semibold uppercase tracking-[.16em] text-secondary;

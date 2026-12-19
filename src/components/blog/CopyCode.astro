@@ -1,24 +1,26 @@
 <script>
-  for (const block of document.querySelectorAll<HTMLPreElement>(
-    ".prose pre.astro-code",
-  )) {
-    const code = block.querySelector("code");
-    if (!code || !navigator.clipboard) continue;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className =
-      "block ml-auto mt-5 mb-1 text-sm text-accent hover:underline px-2 py-1";
-    button.textContent = "Copy code";
-    button.setAttribute("aria-live", "polite");
-    button.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(code.textContent ?? "");
-        button.textContent = "Copied";
-      } catch {
-        button.textContent = "Copy failed. Select code manually.";
-      }
-      setTimeout(() => (button.textContent = "Copy code"), 2500);
-    };
-    block.before(button);
-  }
+  document.addEventListener("astro:page-load", () => {
+    for (const block of document.querySelectorAll<HTMLPreElement>(
+      ".prose pre.astro-code",
+    )) {
+      const code = block.querySelector("code");
+      if (!code || !navigator.clipboard) continue;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className =
+        "block ml-auto mt-5 mb-1 text-sm text-accent hover:underline px-2 py-1";
+      button.textContent = "Copy code";
+      button.setAttribute("aria-live", "polite");
+      button.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent ?? "");
+          button.textContent = "Copied";
+        } catch {
+          button.textContent = "Copy failed. Select code manually.";
+        }
+        setTimeout(() => (button.textContent = "Copy code"), 2500);
+      };
+      block.before(button);
+    }
+  });
 </script>

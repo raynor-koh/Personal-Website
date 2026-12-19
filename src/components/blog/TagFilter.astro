@@ -24,35 +24,42 @@ interface Props {
   <p role="status" class="sr-only"></p>
 </div>
 <script>
-  const filter = document.querySelector<HTMLElement>("#tag-filter");
-  if (filter) {
-    const buttons = filter.querySelectorAll("button");
-    const status = filter.querySelector('[role="status"]')!;
-    const rows = document.querySelectorAll<HTMLElement>("#writing [data-tags]");
-    function refresh() {
-      const selected = new URLSearchParams(location.search).get("tag") || "";
-      for (const button of buttons)
-        button.setAttribute("aria-pressed", String(button.value === selected));
-      let count = 0;
-      for (const row of rows) {
-        const tags: string[] = JSON.parse(row.dataset.tags!);
-        row.hidden = !!selected && !tags.includes(selected);
-        if (!row.hidden) count++;
+  document.addEventListener("astro:page-load", () => {
+    const filter = document.querySelector<HTMLElement>("#tag-filter");
+    if (filter) {
+      const buttons = filter.querySelectorAll("button");
+      const status = filter.querySelector('[role="status"]')!;
+      const rows = document.querySelectorAll<HTMLElement>(
+        "#writing [data-tags]",
+      );
+      function refresh() {
+        const selected = new URLSearchParams(location.search).get("tag") || "";
+        for (const button of buttons)
+          button.setAttribute(
+            "aria-pressed",
+            String(button.value === selected),
+          );
+        let count = 0;
+        for (const row of rows) {
+          const tags: string[] = JSON.parse(row.dataset.tags!);
+          row.hidden = !!selected && !tags.includes(selected);
+          if (!row.hidden) count++;
+        }
+        status.className = count ? "sr-only" : "mt-5 text-secondary";
+        status.textContent = count
+          ? `${count} ${count === 1 ? "article" : "articles"} shown`
+          : "No articles match this tag. Select All to clear the filter.";
       }
-      status.className = count ? "sr-only" : "mt-5 text-secondary";
-      status.textContent = count
-        ? `${count} ${count === 1 ? "article" : "articles"} shown`
-        : "No articles match this tag. Select All to clear the filter.";
+      for (const button of buttons)
+        button.onclick = () => {
+          const url = new URL(location.href);
+          if (button.value) url.searchParams.set("tag", button.value);
+          else url.searchParams.delete("tag");
+          history.replaceState(history.state, "", url);
+          refresh();
+        };
+      refresh();
+      filter.hidden = false;
     }
-    for (const button of buttons)
-      button.onclick = () => {
-        const url = new URL(location.href);
-        if (button.value) url.searchParams.set("tag", button.value);
-        else url.searchParams.delete("tag");
-        history.replaceState(history.state, "", url);
-        refresh();
-      };
-    refresh();
-    filter.hidden = false;
-  }
+  });
 </script>

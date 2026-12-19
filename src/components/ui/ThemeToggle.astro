@@ -10,19 +10,24 @@ import { Sun, Moon } from "@lucide/astro";
   </IconButton>
 </theme-toggle>
 <script>
-  const root = document.documentElement;
-  for (const button of document.querySelectorAll("theme-toggle button")) {
-    button.closest("theme-toggle")?.removeAttribute("hidden");
-    button.setAttribute("aria-pressed", String(root.dataset.theme === "light"));
-    button.addEventListener("click", () => {
-      const light = root.dataset.theme !== "light";
-      root.dataset.theme = light ? "light" : "dark";
-      button.setAttribute("aria-pressed", String(light));
-      try {
-        localStorage.setItem("theme", root.dataset.theme);
-      } catch {
-        // Storage may be blocked by browser privacy settings.
-      }
-    });
-  }
+  document.addEventListener("astro:page-load", () => {
+    const root = document.documentElement;
+    for (const button of document.querySelectorAll("theme-toggle button")) {
+      button.closest("theme-toggle")?.removeAttribute("hidden");
+      button.setAttribute(
+        "aria-pressed",
+        String(root.dataset.theme === "light"),
+      );
+      button.addEventListener("click", () => {
+        const light = root.dataset.theme !== "light";
+        root.dataset.theme = light ? "light" : "dark";
+        button.setAttribute("aria-pressed", String(light));
+        try {
+          localStorage.setItem("theme", root.dataset.theme);
+        } catch {
+          // Storage may be blocked by browser privacy settings.
+        }
+      });
+    }
+  });
 </script>
