@@ -1,21 +1,28 @@
 ---
 import { getCollection, render, type CollectionEntry } from "astro:content";
 import ArticleLayout from "../../layouts/ArticleLayout.astro";
-import { published, related } from "../../lib/content";
+import { published, related, recentPosts } from "../../lib/content";
+import TopicLinks from "../../components/blog/TopicLinks.astro";
 import { ArrowUpRight } from "@lucide/astro";
 
 export async function getStaticPaths() {
   const projects = await getCollection("projects", published);
+  const posts = recentPosts(await getCollection("blog"));
   return projects.map((project) => ({
     params: { slug: project.id },
-    props: { project, recommendations: related(project, projects) },
+    props: {
+      project,
+      recommendations: related(project, projects),
+      posts: posts.filter((post) => post.data.project?.id === project.id),
+    },
   }));
 }
 interface Props {
   project: CollectionEntry<"projects">;
   recommendations: CollectionEntry<"projects">[];
+  posts: CollectionEntry<"blog">[];
 }
-const { project, recommendations } = Astro.props;
+const { project, recommendations, posts } = Astro.props;
 const { data } = project;
 const { Content, headings } = await render(project);
 const date = new Intl.DateTimeFormat("en", {
@@ -53,17 +60,30 @@ const date = new Intl.DateTimeFormat("en", {
         <span>Completed {date.format(data.completedAt)}</span>
       )}
       <span>{data.technologies.join(" · ")}</span>
+      <TopicLinks tags={data.categories} />
     </div>
   </div>
   <Content />
-  {recommendations.length > 0 && (
-    <section slot="related" class="mt-12 border-t pt-6">
-      <h2 class="font-semibold text-xl mb-3">Related projects</h2>
-      {recommendations.map(({ id, data }) => (
-        <a class="block py-1" href={`/projects/${id}/`}>
-          {data.title}
-        </a>
-      ))}
-    </section>
-  )}
+  <Fragment slot="related">
+    {posts.length > 0 && (
+      <section class="mt-12 border-t pt-6">
+        <h2 class="font-semibold text-xl mb-3">Related writing</h2>
+        {posts.map((post) => (
+          <a class="block py-1" href={`/blog/${post.id}/`}>
+            {post.data.title}
+          </a>
+        ))}
+      </section>
+    )}
+    {recommendations.length > 0 && (
+      <section class="mt-12 border-t pt-6">
+        <h2 class="font-semibold text-xl mb-3">Related projects</h2>
+        {recommendations.map(({ id, data }) => (
+          <a class="block py-1" href={`/projects/${id}/`}>
+            {data.title}
+          </a>
+        ))}
+      </section>
+    )}
+  </Fragment>
 </ArticleLayout>

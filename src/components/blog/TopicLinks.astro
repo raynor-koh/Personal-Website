@@ -1,0 +1,15 @@
+---
+import { topicSlug } from "../../lib/writing";
+interface Props {
+  tags: string[];
+}
+---
+
+{Astro.props.tags.map((tag) => (
+  <a
+    href={`/tags/${topicSlug(tag)}/`}
+    class="text-accent text-sm hover:underline"
+  >
+    #{tag}
+  </a>
+))}

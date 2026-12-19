@@ -1,19 +1,16 @@
 ---
 import { getCollection } from "astro:content";
-import { Image } from "astro:assets";
 import { NotebookText } from "@lucide/astro";
 import { recentPosts } from "../../lib/content";
 import SectionHeader from "../ui/SectionHeader.astro";
+import PostList from "../blog/PostList.astro";
+import TagFilter from "../blog/TagFilter.astro";
 interface Props {
   showAll?: boolean;
 }
 const { showAll } = Astro.props;
 const entries = recentPosts(await getCollection("blog"));
 const posts = showAll ? entries : entries.slice(0, 3);
-const date = new Intl.DateTimeFormat("en", {
-  dateStyle: "medium",
-  timeZone: "UTC",
-});
 ---
 
 <section id="writing">
@@ -24,32 +21,11 @@ const date = new Intl.DateTimeFormat("en", {
       </a>
     </SectionHeader>
   )}
+  {showAll && posts.length > 0 && (
+    <TagFilter tags={[...new Set(posts.flatMap((p) => p.data.tags))].sort()} />
+  )}
   {posts.length ? (
-    <ol class="mt-4 divide-y divide-line">
-      {posts.map(({ data }) => (
-        <li class="flex items-center gap-4 py-3">
-          {data.cover ? (
-            <Image
-              class="size-14 rounded-lg object-cover"
-              src={data.cover}
-              alt=""
-            />
-          ) : (
-            <NotebookText class="shrink-0 text-secondary" />
-          )}
-          <div class="grow">
-            <h3 class="font-semibold">{data.title}</h3>
-            <p class="text-sm text-secondary">{data.description}</p>
-          </div>
-          <time
-            class="text-xs text-secondary shrink-0"
-            datetime={data.publishedAt.toISOString()}
-          >
-            {date.format(data.publishedAt)}
-          </time>
-        </li>
-      ))}
-    </ol>
+    <PostList posts={posts} nested={!showAll} />
   ) : (
     <div class="mt-5 flex gap-4 items-center bg-surface border rounded-2xl p-6">
       <NotebookText class="text-accent shrink-0" size={30} />

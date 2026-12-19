@@ -2,22 +2,33 @@
 import { getCollection } from "astro:content";
 import { Hash } from "@lucide/astro";
 import { published, topics } from "../../lib/content";
+import { topicSlug } from "../../lib/writing";
 const entries = [
   ...(await getCollection("blog", published)),
   ...(await getCollection("projects", published)),
 ];
-const labels = [...new Set(entries.flatMap(topics))].sort();
+const labels = new Map(
+  entries
+    .flatMap(topics)
+    .sort()
+    .map((label) => [topicSlug(label), label]),
+);
 ---
 
 <section class="border-t py-7 lg:px-3">
   <h2 class="label">Topics</h2>
   <ul class="mt-4 flex flex-wrap lg:flex-col gap-4 text-secondary text-sm">
-    {labels.map((label) => (
-      <li class="flex gap-2 items-center">
-        <Hash size={16} />
-        {label}
+    {Array.from(labels, ([slug, label]) => (
+      <li>
+        <a
+          class="flex gap-2 items-center hover:text-accent"
+          href={`/tags/${slug}/`}
+        >
+          <Hash size={16} />
+          {label}
+        </a>
       </li>
     ))}
   </ul>
-  {!labels.length && <p class="text-secondary">No topics yet</p>}
+  {!labels.size && <p class="text-secondary">No topics yet</p>}
 </section>

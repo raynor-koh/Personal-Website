@@ -18,6 +18,12 @@ interface Props {
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="generator" content={Astro.generator} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${profile.name} – Writing`}
+      href="/rss.xml"
+    />
     {Astro.props.description && (
       <meta name="description" content={Astro.props.description} />
     )}

@@ -1,8 +1,21 @@
 ---
 import SectionLayout from "../layouts/SectionLayout.astro";
 import RecentWriting from "../components/home/RecentWriting.astro";
+import { Rss } from "@lucide/astro";
 ---
 
 <SectionLayout title="Writing">
+  <div class="-mt-4 mb-7 flex flex-wrap justify-between items-center gap-4">
+    <p class="text-secondary">
+      Notes on building software, programming languages and parallel computing.
+    </p>
+    <a
+      href="/rss.xml"
+      class="inline-flex items-center gap-2 text-accent hover:underline"
+    >
+      <Rss size={16} />
+      RSS feed
+    </a>
+  </div>
   <RecentWriting showAll />
 </SectionLayout>

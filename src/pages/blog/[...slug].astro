@@ -1,0 +1,107 @@
+---
+import {
+  getCollection,
+  getEntry,
+  render,
+  type CollectionEntry,
+} from "astro:content";
+import ArticleLayout from "../../layouts/ArticleLayout.astro";
+import { recentPosts, related, published } from "../../lib/content";
+import { postDate, readingMinutes } from "../../lib/writing";
+import TopicLinks from "../../components/blog/TopicLinks.astro";
+import CopyCode from "../../components/blog/CopyCode.astro";
+export async function getStaticPaths() {
+  const posts = recentPosts(await getCollection("blog"));
+  return posts.map((post, index) => {
+    const older = posts[index + 1],
+      newer = posts[index - 1];
+    const suggestions = related(
+      post,
+      posts.filter((p) => p !== older && p !== newer),
+    );
+    return {
+      params: { slug: post.id },
+      props: { post, older, newer, suggestions },
+    };
+  });
+}
+type Post = CollectionEntry<"blog">;
+interface Props {
+  post: Post;
+  older?: Post;
+  newer?: Post;
+  suggestions: Post[];
+}
+const { post, older, newer, suggestions } = Astro.props;
+const { data } = post;
+const { Content, headings } = await render(post);
+const project = data.project ? await getEntry(data.project) : undefined;
+if (data.project && !project)
+  throw new Error(`Unknown project ${data.project.id} in ${post.id}`);
+const updated =
+  data.updatedAt &&
+  postDate.format(data.updatedAt) !== postDate.format(data.publishedAt)
+    ? data.updatedAt
+    : null;
+---
+
+<ArticleLayout
+  section="Writing"
+  title={data.title}
+  headings={headings}
+  description={data.description}
+  showDescription={data.showDescription}
+>
+  <div
+    slot="metadata"
+    class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-secondary"
+  >
+    <time datetime={data.publishedAt.toISOString()}>
+      {postDate.format(data.publishedAt)}
+    </time>
+    {updated && (
+      <time datetime={updated.toISOString()}>
+        Updated {postDate.format(updated)}
+      </time>
+    )}
+    <span>{readingMinutes(post.body)} min read</span>
+    <TopicLinks tags={data.tags} />
+  </div>
+  <Content />
+  <CopyCode />
+  <Fragment slot="related">
+    {project && published(project) && (
+      <p class="mt-8">
+        Project ·{" "}
+        <a class="text-accent" href={`/projects/${project.id}/`}>
+          {project.data.title}
+        </a>
+      </p>
+    )}
+    {suggestions.length > 0 && (
+      <section class="mt-10 border-t pt-6">
+        <h2 class="text-xl font-semibold mb-2">Related writing</h2>
+        {suggestions.map((p) => (
+          <a class="block py-1" href={`/blog/${p.id}/`}>
+            {p.data.title}
+          </a>
+        ))}
+      </section>
+    )}
+    {(older || newer) && (
+      <nav
+        aria-label="More articles"
+        class="flex flex-wrap justify-between gap-4 mt-10 border-t pt-6"
+      >
+        {older && (
+          <a href={`/blog/${older.id}/`}>← Older · {older.data.title}</a>
+        )}
+        {newer && (
+          <a class="ml-auto" href={`/blog/${newer.id}/`}>
+            Newer · {newer.data.title} →
+          </a>
+        )}
+      </nav>
+    )}
+  </Fragment>
+</ArticleLayout>
