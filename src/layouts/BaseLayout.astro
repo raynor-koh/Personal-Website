@@ -4,7 +4,6 @@ import { profile } from "../data/profile";
 import AppShell from "../components/layout/AppShell.astro";
 interface Props {
   title: string;
-  article?: boolean;
 }
 ---
 
@@ -26,7 +25,7 @@ interface Props {
     </script>
   </head>
   <body>
-    <AppShell article={Astro.props.article}>
+    <AppShell>
       <slot />
     </AppShell>
   </body>

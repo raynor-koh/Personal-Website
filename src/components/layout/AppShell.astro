@@ -1,34 +1,29 @@
 ---
-import Sidebar from "./Sidebar.astro";
-import TopBar from "./TopBar.astro";
-import MobileNavigation from "./MobileNavigation.astro";
-import MusicPlayerSlot from "./MusicPlayerSlot.astro";
-interface Props {
-  article?: boolean;
-}
+import PrimaryNavigation from "./PrimaryNavigation.astro";
+import ThemeToggle from "../ui/ThemeToggle.astro";
+import { profile } from "../../data/profile";
 ---
 
-<a href="#main" class="fixed z-50 -top-24 left-4 bg-surface p-3 focus:top-3">
+<a class="absolute -top-24 left-4 bg-surface p-3 focus:top-3" href="#main">
   Skip to content
 </a>
-<Sidebar />
-<div class="lg:ml-60">
-  <TopBar />
-  <main
-    id="main"
-    tabindex="-1"
-    class="mx-auto max-w-[1440px] px-5 md:px-9 xl:px-14 py-8 md:py-12"
-  >
-    {Astro.props.article ? (
-      <article class="mx-auto max-w-[760px] leading-[1.75] [&_pre]:overflow-auto">
-        <slot />
-      </article>
-    ) : (
-      <slot />
-    )}
+<div class="site-column" id="top">
+  <header class="flex flex-wrap items-center gap-x-6 gap-y-2 py-5 border-b">
+    <a href="/" class="mr-auto font-bold tracking-tight text-lg">
+      {profile.name}
+      <span class="text-accent" aria-hidden="true">
+        .
+      </span>
+    </a>
+    <PrimaryNavigation />
+    <ThemeToggle />
+  </header>
+  <main id="main" tabindex="-1" class="py-10 sm:py-14">
+    <slot />
   </main>
+  <footer class="flex flex-wrap items-center gap-x-5 gap-y-2 border-t py-7 text-sm text-secondary">
+    <span class="mr-auto">© {profile.name}</span>
+    <a href={profile.github}>GitHub</a>
+    <a href="#top">Back to top ↑</a>
+  </footer>
 </div>
-<footer class="fixed inset-x-0 bottom-0 bg-surface border-t">
-  <MusicPlayerSlot />
-  <MobileNavigation />
-</footer>

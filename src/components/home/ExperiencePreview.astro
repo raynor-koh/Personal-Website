@@ -1,18 +1,41 @@
 ---
 import { experience } from "../../data/experience";
-import SectionHeader from "../ui/SectionHeader.astro";
 ---
 
 <section id="experience">
-  <SectionHeader title="Experience" />
-  <ul class="mt-3 divide-y divide-line">
-    {experience.slice(0, 3).map((job) => (
-      <li class="py-4 sm:flex items-center justify-between gap-4">
+  <h2>Work</h2>
+  <ul class="space-y-6">
+    {experience.map(({ company, period, role, highlights = [] }) => (
+      <li class="grid gap-1 sm:grid-cols-[11rem_1fr] sm:gap-5">
+        <p class="text-sm text-secondary tabular-nums sm:pt-1">{period}</p>
         <div>
-          <h3 class="font-semibold">{job.company}</h3>
-          <p class="text-sm text-secondary">{job.role}</p>
+          <h3 class="font-semibold">
+            {role}{" "}
+            <span class="block sm:inline text-secondary font-normal">
+              <span class="hidden sm:inline">· </span>
+              {company}
+            </span>
+          </h3>
+          {highlights.length > 0 && (
+            <ul class="mt-1 text-secondary">
+              {highlights.slice(0, 3).map((text) => (
+                <li>{text}</li>
+              ))}
+            </ul>
+          )}
+          {highlights.length > 3 && (
+            <details>
+              <summary class="text-accent text-sm">
+                View {highlights.length - 3} more
+              </summary>
+              <ul class="text-secondary">
+                {highlights.slice(3).map((text) => (
+                  <li>{text}</li>
+                ))}
+              </ul>
+            </details>
+          )}
         </div>
-        <p class="text-sm text-secondary mt-1">{job.period}</p>
       </li>
     ))}
   </ul>

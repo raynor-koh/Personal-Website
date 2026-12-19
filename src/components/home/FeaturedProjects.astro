@@ -1,57 +1,31 @@
 ---
 import { getCollection } from "astro:content";
-import { Image } from "astro:assets";
-import { ArrowUpRight, Layers } from "@lucide/astro";
+import { ArrowUpRight } from "@lucide/astro";
 import { featuredProjects } from "../../lib/content";
-import SectionHeader from "../ui/SectionHeader.astro";
-import Card from "../ui/Card.astro";
-const projects = featuredProjects(await getCollection("projects")).slice(0, 4);
+const projects = featuredProjects(await getCollection("projects")).slice(0, 3);
 ---
 
 <section id="projects">
-  <SectionHeader title="Made by me" />
-  {projects.length ? (
-    <div
-      class:list={[
-        "mt-5 grid sm:grid-cols-2 gap-4",
-        projects.length === 4 ? "xl:grid-cols-4" : "lg:grid-cols-3",
-      ]}
-    >
-      {projects.map(({ data }) => {
-        const url = data.githubUrl ?? data.liveUrl;
-        return (
-          <Card>
-            {data.cover ? (
-              <Image
-                src={data.cover}
-                alt=""
-                class="w-full aspect-[2/1] object-cover"
-              />
+  <h2>Selected projects</h2>
+  <ul class="divide-y divide-line">
+    {projects.map(({ data }) => {
+      const url = data.githubUrl ?? data.liveUrl;
+      return (
+        <li class="py-4 first:pt-0 last:pb-0">
+          <h3 class="font-semibold">
+            {url ? (
+              <a class="hover:underline underline-offset-4" href={url}>
+                {data.title}{" "}
+                <ArrowUpRight size={16} class="inline text-accent" />
+              </a>
             ) : (
-              <div class="grid place-items-center aspect-[2/1] bg-elevated">
-                <Layers />
-              </div>
+              data.title
             )}
-            <div class="p-5">
-              <h3 class="font-bold tracking-tight">
-                {url ? (
-                  <a href={url} class="hover:underline">
-                    {data.title}{" "}
-                    <ArrowUpRight class="inline text-accent" size={17} />
-                  </a>
-                ) : (
-                  data.title
-                )}
-              </h3>
-              <p class="text-sm text-secondary mt-2 leading-relaxed">
-                {data.description}
-              </p>
-            </div>
-          </Card>
-        );
-      })}
-    </div>
-  ) : (
-    <p class="mt-4 text-secondary">No featured projects yet.</p>
-  )}
+          </h3>
+          <p class="text-secondary mt-1">{data.description}</p>
+        </li>
+      );
+    })}
+  </ul>
+  {!projects.length && <p class="text-secondary">No featured projects yet.</p>}
 </section>

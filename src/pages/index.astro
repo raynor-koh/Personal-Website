@@ -1,20 +1,16 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import HeroSection from "../components/home/HeroSection.astro";
+import ExperiencePreview from "../components/home/ExperiencePreview.astro";
 import FeaturedProjects from "../components/home/FeaturedProjects.astro";
 import RecentWriting from "../components/home/RecentWriting.astro";
-import ExperiencePreview from "../components/home/ExperiencePreview.astro";
-import TopicCollections from "../components/layout/TopicCollections.astro";
 ---
 
 <BaseLayout title="Home">
-  <div class="space-y-9">
+  <div class="space-y-11 sm:space-y-14">
     <HeroSection />
+    <ExperiencePreview />
     <FeaturedProjects />
     <RecentWriting />
-    <div class="lg:hidden">
-      <TopicCollections />
-    </div>
-    <ExperiencePreview />
   </div>
 </BaseLayout>
