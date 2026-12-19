@@ -1,0 +1,32 @@
+---
+import "../styles/global.css";
+import AppShell from "../components/layout/AppShell.astro";
+interface Props {
+  title: string;
+  article?: boolean;
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="generator" content={Astro.generator} />
+    <title>{Astro.props.title} | Raynor Koh</title>
+    <script is:inline>
+      try {
+        if (localStorage.getItem("theme") === "light")
+          document.documentElement.dataset.theme = "light";
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <AppShell article={Astro.props.article}>
+      <slot />
+    </AppShell>
+  </body>
+</html>

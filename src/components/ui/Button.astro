@@ -1,0 +1,12 @@
+---
+import type { HTMLAttributes } from "astro/types";
+type Props = HTMLAttributes<"button">;
+---
+
+<button
+  type="button"
+  {...Astro.props}
+  class="inline-flex items-center gap-2 bg-accent enabled:hover:bg-accent-hover text-canvas rounded-full font-semibold text-sm px-3 md:px-5 h-10 disabled:bg-elevated disabled:text-secondary"
+>
+  <slot />
+</button>

@@ -1,0 +1,27 @@
+---
+import { Search } from "@lucide/astro";
+import ThemeToggle from "../ui/ThemeToggle.astro";
+import Brand from "./Brand.astro";
+import PrimaryNavigation from "./PrimaryNavigation.astro";
+---
+
+<header class="border-b bg-canvas">
+  <div class="flex items-center justify-between h-17 md:h-20 px-2 min-[375px]:px-4 md:px-9 xl:px-14 gap-0 min-[375px]:gap-2">
+    <div class="lg:hidden">
+      <Brand />
+    </div>
+    <button
+      disabled
+      aria-label="Search coming soon"
+      title="Search coming soon"
+      class="ml-auto lg:ml-0 flex items-center gap-3 text-secondary text-sm md:bg-surface md:border rounded-full h-11 px-2 md:px-5 md:w-60 lg:w-80"
+    >
+      <Search size={19} />
+      <span class="hidden md:inline">Search</span>
+    </button>
+    <ThemeToggle />
+  </div>
+  <nav aria-label="Primary" class="hidden md:block lg:hidden pb-3">
+    <PrimaryNavigation />
+  </nav>
+</header>

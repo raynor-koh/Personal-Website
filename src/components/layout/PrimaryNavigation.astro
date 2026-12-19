@@ -1,0 +1,38 @@
+---
+import {
+  House,
+  Layers,
+  NotebookText,
+  BriefcaseBusiness,
+  UserRound,
+} from "@lucide/astro";
+const items = [
+  ["Home", "/", House],
+  ["Projects", "/projects", Layers],
+  ["Writing", "/blog", NotebookText],
+  ["Experience", "/experience", BriefcaseBusiness],
+  ["About", "/about", UserRound],
+] as const;
+const path = Astro.url.pathname;
+---
+
+<ul class="flex justify-around lg:flex-col lg:gap-1">
+  {items.map(([label, url, Icon]) => {
+    const active = path === url || path.startsWith(url + "/");
+    const enabled = url === "/" || active;
+    return (
+      <li class="flex-1 lg:flex-none">
+        <a
+          href={enabled ? url : undefined}
+          aria-current={active ? "page" : undefined}
+          aria-disabled={!enabled}
+          title={enabled ? label : label + " coming soon"}
+          class="nav-item"
+        >
+          <Icon size={20} />
+          {label}
+        </a>
+      </li>
+    );
+  })}
+</ul>

@@ -1,0 +1,27 @@
+---
+import IconButton from "./IconButton.astro";
+import { Sun, Moon } from "@lucide/astro";
+---
+
+<theme-toggle>
+  <IconButton label="Toggle light mode">
+    <Sun size={20} class="sun" />
+    <Moon size={20} class="moon" />
+  </IconButton>
+</theme-toggle>
+<script>
+  const root = document.documentElement;
+  for (const button of document.querySelectorAll("theme-toggle button")) {
+    button.setAttribute("aria-pressed", String(root.dataset.theme === "light"));
+    button.addEventListener("click", () => {
+      const light = root.dataset.theme !== "light";
+      root.dataset.theme = light ? "light" : "dark";
+      button.setAttribute("aria-pressed", String(light));
+      try {
+        localStorage.setItem("theme", root.dataset.theme);
+      } catch {
+        // Storage may be blocked by browser privacy settings.
+      }
+    });
+  }
+</script>

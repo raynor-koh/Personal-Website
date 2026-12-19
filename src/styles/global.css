@@ -1,1 +1,114 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+@theme {
+  --font-sans: "Inter Variable", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --spacing: 0.25rem;
+  --radius-lg: 0.625rem;
+  --radius-2xl: 1rem;
+  --text-display: clamp(2.3rem, 5vw, 5rem);
+  --color-canvas: #090d10;
+  --color-sidebar: #0d1115;
+  --color-surface: #151a1e;
+  --color-elevated: #20272b;
+  --color-accent: #1ed760;
+  --color-accent-hover: #3be477;
+  --color-primary: #f8fafc;
+  --color-secondary: #a7b0b8;
+  --color-line: #2a3238;
+}
+:root {
+  color-scheme: dark;
+  --bottom: calc(122px + env(safe-area-inset-bottom));
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-canvas: #f6f8fa;
+  --color-sidebar: #edf1f3;
+  --color-surface: #fff;
+  --color-elevated: #e1e8eb;
+  --color-accent: #006b35;
+  --color-accent-hover: #005529;
+  --color-primary: #10171b;
+  --color-secondary: #46545e;
+  --color-line: #cbd5db;
+}
+:root:not([data-theme="light"]) .moon,
+[data-theme="light"] .sun {
+  display: none;
+}
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+  html {
+    scroll-padding-bottom: calc(var(--bottom) + 1rem);
+  }
+  body {
+    @apply bg-canvas text-primary;
+    min-width: 320px;
+    padding-bottom: var(--bottom);
+    overflow-wrap: anywhere;
+  }
+  footer {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+  button:enabled {
+    cursor: pointer;
+  }
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+/* Let the bottom bar scroll sideways with the page on very narrow screens. */
+@media (width < 320px) {
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding-bottom: 0;
+  }
+  body > footer {
+    position: sticky;
+    inset-inline: auto;
+    margin-top: auto;
+  }
+}
+.label {
+  @apply text-xs font-semibold uppercase tracking-[.16em] text-secondary;
+}
+.nav-item {
+  @apply flex flex-col items-center justify-center gap-1 h-16 text-[.65rem] font-medium text-secondary md:flex-row md:text-sm md:gap-3 md:px-4 md:h-12 md:rounded-lg lg:justify-start;
+}
+.nav-item[aria-current] {
+  background: color-mix(in srgb, var(--color-accent) 17%, var(--color-sidebar));
+  @apply text-primary font-bold underline underline-offset-4 md:no-underline;
+}
+.nav-item[aria-current] svg {
+  color: var(--color-accent);
+}
+@media (min-width: 48rem) {
+  :root {
+    --bottom: calc(73px + env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.nav-item:focus-visible {
+  outline-offset: -3px;
+}

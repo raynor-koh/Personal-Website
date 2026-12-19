@@ -1,0 +1,34 @@
+---
+import Sidebar from "./Sidebar.astro";
+import TopBar from "./TopBar.astro";
+import MobileNavigation from "./MobileNavigation.astro";
+import MusicPlayerSlot from "./MusicPlayerSlot.astro";
+interface Props {
+  article?: boolean;
+}
+---
+
+<a href="#main" class="fixed z-50 -top-24 left-4 bg-surface p-3 focus:top-3">
+  Skip to content
+</a>
+<Sidebar />
+<div class="lg:ml-60">
+  <TopBar />
+  <main
+    id="main"
+    tabindex="-1"
+    class="mx-auto max-w-[1440px] px-5 md:px-9 xl:px-14 py-8 md:py-12"
+  >
+    {Astro.props.article ? (
+      <article class="mx-auto max-w-[760px] leading-[1.75] [&_pre]:overflow-auto">
+        <slot />
+      </article>
+    ) : (
+      <slot />
+    )}
+  </main>
+</div>
+<footer class="fixed inset-x-0 bottom-0 bg-surface border-t">
+  <MusicPlayerSlot />
+  <MobileNavigation />
+</footer>
