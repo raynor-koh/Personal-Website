@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import { profile } from "../data/profile";
 import AppShell from "../components/layout/AppShell.astro";
 interface Props {
   title: string;
@@ -16,7 +17,7 @@ interface Props {
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="generator" content={Astro.generator} />
-    <title>{Astro.props.title} | Raynor Koh</title>
+    <title>{Astro.props.title} | {profile.name}</title>
     <script is:inline>
       try {
         if (localStorage.getItem("theme") === "light")

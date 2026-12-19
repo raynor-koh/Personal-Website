@@ -1,38 +1,30 @@
 ---
-import {
-  House,
-  Layers,
-  NotebookText,
-  BriefcaseBusiness,
-  UserRound,
-} from "@lucide/astro";
-const items = [
-  ["Home", "/", House],
-  ["Projects", "/projects", Layers],
-  ["Writing", "/blog", NotebookText],
-  ["Experience", "/experience", BriefcaseBusiness],
-  ["About", "/about", UserRound],
-] as const;
-const path = Astro.url.pathname;
+import { navigation } from "../../data/navigation";
 ---
 
-<ul class="flex justify-around lg:flex-col lg:gap-1">
-  {items.map(([label, url, Icon]) => {
-    const active = path === url || path.startsWith(url + "/");
-    const enabled = url === "/" || active;
-    return (
-      <li class="flex-1 lg:flex-none">
-        <a
-          href={enabled ? url : undefined}
-          aria-current={active ? "page" : undefined}
-          aria-disabled={!enabled}
-          title={enabled ? label : label + " coming soon"}
-          class="nav-item"
-        >
-          <Icon size={20} />
-          {label}
-        </a>
-      </li>
-    );
-  })}
+<ul class="flex lg:flex-col lg:gap-1">
+  {navigation.map(([label, url, Icon]) => (
+    <li class="flex-1 lg:flex-none">
+      <a
+        href={url}
+        aria-current={url === Astro.url.pathname ? "page" : undefined}
+        class="nav-item"
+      >
+        <Icon size={20} />
+        {label}
+      </a>
+    </li>
+  ))}
 </ul>
+<script>
+  function updateNavigation() {
+    const current = location.pathname + location.hash;
+    for (const link of document.querySelectorAll(".nav-item")) {
+      if (link.getAttribute("href") === current)
+        link.setAttribute("aria-current", location.hash ? "location" : "page");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  updateNavigation();
+  window.addEventListener("hashchange", updateNavigation);
+</script>

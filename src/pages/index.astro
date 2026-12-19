@@ -1,104 +1,20 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import Card from "../components/ui/Card.astro";
-import Badge from "../components/ui/Badge.astro";
-import SectionHeader from "../components/ui/SectionHeader.astro";
-import { Layers, NotebookText } from "@lucide/astro";
+import HeroSection from "../components/home/HeroSection.astro";
+import FeaturedProjects from "../components/home/FeaturedProjects.astro";
+import RecentWriting from "../components/home/RecentWriting.astro";
+import ExperiencePreview from "../components/home/ExperiencePreview.astro";
+import TopicCollections from "../components/layout/TopicCollections.astro";
 ---
 
 <BaseLayout title="Home">
-  <div class="relative isolate overflow-hidden rounded-2xl bg-[#09291e] text-white px-6 md:px-10 py-12 md:py-16">
-    <svg
-      aria-hidden="true"
-      class="absolute inset-0 -z-10 size-full"
-      viewBox="0 0 1000 280"
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <radialGradient id="sky" cx="92%" cy="65%" r="88%">
-          <stop stop-color="#56eb86" />
-          <stop offset=".46" stop-color="#155444" />
-          <stop offset="1" stop-color="#101c21" />
-        </radialGradient>
-        <linearGradient id="shade">
-          <stop stop-color="#0d1115" />
-          <stop offset="1" stop-color="#0d1115" stop-opacity="0" />
-        </linearGradient>
-      </defs>
-      <rect width="1000" height="280" fill="url(#sky)" />
-      <path
-        fill="#194538"
-        d="M0 200 Q360 190 500 155 T730 157 Q810 125 920 159 L1000 120V280H0Z"
-      />
-      <path
-        fill="#123033"
-        d="M0 200 Q350 110 550 169 T840 162 L1000 98V280H0Z"
-      />
-      <path
-        fill="#0e2126"
-        d="M0 200 Q300 140 540 208 C720 252 862 106 1000 79 V280H0Z"
-      />
-      <path fill="#0d171c" d="M0 170 Q390 171 610 233 T1000 171 V280H0Z" />
-      <rect width="850" height="280" fill="url(#shade)" />
-    </svg>
-    <p class="font-mono text-xs tracking-widest text-[#68f89b] uppercase">
-      Portfolio & blog
-    </p>
-    <h1 class="text-display font-bold tracking-[-.055em] leading-tight mt-3">
-      Raynor Koh
-    </h1>
-  </div>
-  <div class="grid md:grid-cols-2 gap-6 mt-8">
-    {["Projects", "Writing"].map((title) => {
-      const isWriting = title === "Writing";
-      const Icon = isWriting ? NotebookText : Layers;
-      return (
-        <Card>
-          <div
-            class:list={[
-              "relative grid place-items-center h-36 md:h-48 overflow-hidden",
-              isWriting ? "bg-[#ffae78]" : "bg-[#b8abff]",
-            ]}
-          >
-            <svg
-              aria-hidden="true"
-              class="absolute w-full"
-              viewBox="0 0 500 220"
-              fill="none"
-              stroke={isWriting ? "#a53713" : "#4934ab"}
-            >
-              {Array.from({ length: 32 }, (_, n) =>
-                isWriting ? (
-                  <rect
-                    x={85 + n * 4}
-                    y={-40 + n * 3}
-                    width="210"
-                    height="210"
-                    rx="34"
-                    transform="rotate(34 250 110)"
-                  />
-                ) : (
-                  <ellipse
-                    cx="250"
-                    cy="110"
-                    rx="208"
-                    ry="73"
-                    transform={`rotate(${n * 3 - 65} 250 110)`}
-                  />
-                ),
-              )}
-            </svg>
-            <span class="relative rounded-2xl bg-[#101419] text-white p-4">
-              <Icon size={36} stroke-width={1.6} />
-            </span>
-          </div>
-          <div class="p-6">
-            <SectionHeader title={title}>
-              <Badge>Coming soon</Badge>
-            </SectionHeader>
-          </div>
-        </Card>
-      );
-    })}
+  <div class="space-y-9">
+    <HeroSection />
+    <FeaturedProjects />
+    <RecentWriting />
+    <div class="lg:hidden">
+      <TopicCollections />
+    </div>
+    <ExperiencePreview />
   </div>
 </BaseLayout>

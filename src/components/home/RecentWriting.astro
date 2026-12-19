@@ -1,0 +1,48 @@
+---
+import { getCollection } from "astro:content";
+import { Image } from "astro:assets";
+import { NotebookText } from "@lucide/astro";
+import { recentPosts } from "../../lib/content";
+import SectionHeader from "../ui/SectionHeader.astro";
+const posts = recentPosts(await getCollection("blog")).slice(0, 5);
+const date = new Intl.DateTimeFormat("en", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
+---
+
+<section id="writing">
+  <SectionHeader title="From my notebook" />
+  {posts.length ? (
+    <ol class="mt-4 divide-y divide-line">
+      {posts.map(({ data }) => (
+        <li class="flex items-center gap-4 py-3">
+          {data.cover ? (
+            <Image
+              class="size-14 rounded-lg object-cover"
+              src={data.cover}
+              alt=""
+            />
+          ) : (
+            <NotebookText class="shrink-0 text-secondary" />
+          )}
+          <div class="grow">
+            <h3 class="font-semibold">{data.title}</h3>
+            <p class="text-sm text-secondary">{data.description}</p>
+          </div>
+          <time
+            class="text-xs text-secondary shrink-0"
+            datetime={data.publishedAt.toISOString()}
+          >
+            {date.format(data.publishedAt)}
+          </time>
+        </li>
+      ))}
+    </ol>
+  ) : (
+    <div class="mt-5 flex gap-4 items-center bg-surface border rounded-2xl p-6">
+      <NotebookText class="text-accent shrink-0" size={30} />
+      <p>No articles published yet.</p>
+    </div>
+  )}
+</section>
