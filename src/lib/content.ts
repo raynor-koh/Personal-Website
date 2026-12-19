@@ -7,10 +7,19 @@ export function published(entry: Entry) {
   return !entry.data.draft;
 }
 
-export function featuredProjects(projects: Project[]) {
+export function publishedProjects(projects: Project[]) {
   return projects
-    .filter((p) => published(p) && p.data.featured)
-    .sort((a, b) => a.data.order - b.data.order || a.id.localeCompare(b.id));
+    .filter(published)
+    .sort(
+      (a, b) =>
+        Number(b.data.featured) - Number(a.data.featured) ||
+        a.data.order - b.data.order ||
+        a.id.localeCompare(b.id),
+    );
+}
+
+export function featuredProjects(projects: Project[]) {
+  return publishedProjects(projects).filter((p) => p.data.featured);
 }
 
 export function recentPosts(posts: Post[]) {

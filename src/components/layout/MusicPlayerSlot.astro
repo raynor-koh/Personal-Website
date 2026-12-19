@@ -1,0 +1,53 @@
+---
+import { Disc3 } from "@lucide/astro";
+
+const waveform = Array.from({ length: 96 }, (_, i) => {
+  const height = Math.round(
+    2 +
+      Math.abs(
+        12 * Math.sin(i * 0.19) * Math.cos(i * 0.73) + 4 * Math.sin(i * 1.8),
+      ),
+  );
+  return `M${i * 5} ${20 - height}v${2 * height}`;
+}).join("");
+---
+
+<div class="player flex items-center gap-3 h-14 md:h-18 px-5 md:px-8">
+  <span class="cover grid place-items-center size-10 md:size-12 rounded-lg shrink-0">
+    <Disc3 size={28} stroke-width={1.6} aria-hidden="true" />
+  </span>
+  <div class="shrink-0">
+    <p class="text-sm font-semibold">Nothing playing</p>
+    <p class="text-xs text-secondary">Music player coming soon</p>
+  </div>
+  <svg
+    aria-hidden="true"
+    viewBox="0 0 480 40"
+    preserveAspectRatio="none"
+    class="wave ml-auto w-1/3 md:w-1/2 max-w-xl h-8 text-accent"
+  >
+    <path
+      d={waveform}
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+    />
+  </svg>
+</div>
+<style>
+  .player {
+    background: linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--color-accent) 7%, transparent),
+      transparent 42%
+    );
+  }
+  .cover {
+    color: #08261b;
+    background: linear-gradient(145deg, #a6ffd1, #1ed760 55%, #11978a);
+  }
+  .wave {
+    opacity: 0.45;
+    mask-image: linear-gradient(90deg, transparent, black 65%, transparent);
+  }
+</style>

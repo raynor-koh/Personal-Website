@@ -1,10 +1,11 @@
 ---
+import MusicPlayerSlot from "./MusicPlayerSlot.astro";
 import Sidebar from "./Sidebar.astro";
 import Brand from "./Brand.astro";
 import PrimaryNavigation from "./PrimaryNavigation.astro";
 import MobileNavigation from "./MobileNavigation.astro";
 import ThemeToggle from "../ui/ThemeToggle.astro";
-import { profile } from "../../data/profile";
+import SocialLinks from "./SocialLinks.astro";
 ---
 
 <a href="#main" class="fixed z-50 -top-24 left-4 bg-surface p-3 focus:top-3">
@@ -25,20 +26,15 @@ import { profile } from "../../data/profile";
         <PrimaryNavigation />
       </nav>
     </header>
-    <main id="main" tabindex="-1">
+    <main id="main" tabindex="-1" class="lg:pb-12">
       <slot />
     </main>
-    <div class="mt-12 border-t py-7 flex gap-4 flex-wrap text-sm text-secondary">
-      <span class="mr-auto">© {profile.name}</span>
-      <a class="hover:text-accent lg:hidden" href={profile.github}>
-        GitHub
-      </a>
-      <a class="hover:text-accent" href="#top">
-        Back to top ↑
-      </a>
+    <div class="mt-9 pb-6 lg:hidden">
+      <SocialLinks />
     </div>
   </div>
 </div>
-<footer class="fixed inset-x-0 bottom-0 bg-sidebar md:hidden">
+<footer class="fixed inset-x-0 bottom-0 bg-surface border-t">
+  <MusicPlayerSlot />
   <MobileNavigation />
 </footer>

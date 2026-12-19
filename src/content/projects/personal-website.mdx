@@ -10,3 +10,15 @@ order: 2
 featured: true
 draft: false
 ---
+
+## Browsing and reading
+
+I wanted visitors to be able to scan projects quickly and then focus on a single project. The gallery uses illustrated covers and persistent navigation. Opening a project switches to a narrower column with a short summary and links to the source.
+
+## Publishing with MDX
+
+Each project lives in one MDX file. Its metadata supplies the title, artwork, categories and links for the gallery. The body becomes the project page. Astro validates the metadata at build time and generates a static HTML page for each published entry.
+
+## Keeping filters shareable
+
+The category filter stores its selection in the URL. For example, [the Web filter](/projects/?category=Web) opens the gallery with web projects selected. Without JavaScript, the complete project list remains available.

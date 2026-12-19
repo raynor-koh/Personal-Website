@@ -20,7 +20,7 @@
 }
 :root {
   color-scheme: dark;
-  --bottom: calc(65px + env(safe-area-inset-bottom));
+  --bottom: calc(122px + env(safe-area-inset-bottom));
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -77,11 +77,14 @@
     min-height: 100dvh;
     padding-bottom: 0;
   }
-  body > footer {
+  html:not(.reading) body > footer {
     position: sticky;
     inset-inline: auto;
     margin-top: auto;
   }
+}
+html.reading {
+  --bottom: 0px;
 }
 .label {
   @apply text-xs font-semibold uppercase tracking-[.16em] text-secondary;
@@ -98,7 +101,7 @@
 }
 @media (min-width: 48rem) {
   :root {
-    --bottom: 0px;
+    --bottom: calc(73px + env(safe-area-inset-bottom));
   }
 }
 @media (prefers-reduced-motion: reduce) {

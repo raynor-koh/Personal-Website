@@ -1,14 +1,7 @@
-import {
-  House,
-  Layers,
-  NotebookText,
-  BriefcaseBusiness,
-  UserRound,
-} from "@lucide/astro";
+import { House, Layers, NotebookText, UserRound } from "@lucide/astro";
 export const navigation = [
   ["Home", "/", House],
-  ["Projects", "/#projects", Layers],
-  ["Writing", "/#writing", NotebookText],
-  ["Experience", "/#experience", BriefcaseBusiness],
-  ["About", "/#about", UserRound],
+  ["Projects", "/projects/", Layers],
+  ["Writing", "/blog/", NotebookText],
+  ["About", "/about/", UserRound],
 ] as const;

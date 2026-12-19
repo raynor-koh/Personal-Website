@@ -1,5 +1,6 @@
 ---
 import { navigation } from "../../data/navigation";
+const path = Astro.url.pathname.replace(/\/$/, "") + "/";
 ---
 
 <ul class="flex lg:flex-col lg:gap-1">
@@ -7,7 +8,7 @@ import { navigation } from "../../data/navigation";
     <li class="flex-1 lg:flex-none">
       <a
         href={url}
-        aria-current={url === Astro.url.pathname ? "page" : undefined}
+        aria-current={url === path ? "page" : undefined}
         class="nav-item"
       >
         <Icon size={20} />
@@ -16,15 +17,3 @@ import { navigation } from "../../data/navigation";
     </li>
   ))}
 </ul>
-<script>
-  function updateNavigation() {
-    const current = location.pathname + (location.hash === "#top" ? "" : location.hash);
-    for (const link of document.querySelectorAll(".nav-item")) {
-      if (link.getAttribute("href") === current)
-        link.setAttribute("aria-current", current.includes("#") ? "location" : "page");
-      else link.removeAttribute("aria-current");
-    }
-  }
-  updateNavigation();
-  window.addEventListener("hashchange", updateNavigation);
-</script>

@@ -4,11 +4,13 @@ import { profile } from "../data/profile";
 import AppShell from "../components/layout/AppShell.astro";
 interface Props {
   title: string;
+  description?: string;
+  reading?: boolean;
 }
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class:list={{ reading: Astro.props.reading }}>
   <head>
     <meta charset="utf-8" />
     <meta
@@ -16,6 +18,9 @@ interface Props {
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="generator" content={Astro.generator} />
+    {Astro.props.description && (
+      <meta name="description" content={Astro.props.description} />
+    )}
     <title>{Astro.props.title} | {profile.name}</title>
     <script is:inline>
       try {
@@ -25,8 +30,12 @@ interface Props {
     </script>
   </head>
   <body>
-    <AppShell>
+    {Astro.props.reading ? (
       <slot />
-    </AppShell>
+    ) : (
+      <AppShell>
+        <slot />
+      </AppShell>
+    )}
   </body>
 </html>

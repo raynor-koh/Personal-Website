@@ -3,12 +3,21 @@ import { profile } from "../../data/profile";
 import { ArrowUpRight } from "@lucide/astro";
 ---
 
-<section class="mt-auto px-3 pt-5">
-  <h2 class="label">Connect</h2>
+<div class="mt-auto border-t pt-4">
   <a
     href={profile.github}
-    class="inline-flex items-center gap-2 mt-3 text-sm hover:underline"
+    class="flex items-center gap-3 rounded-lg p-2 text-sm hover:bg-elevated"
   >
-    GitHub <ArrowUpRight size={16} />
+    <span
+      class="grid size-9 place-items-center rounded-full bg-elevated text-accent font-semibold"
+      aria-hidden="true"
+    >
+      RK
+    </span>
+    <span class="font-medium">GitHub</span>
+    <ArrowUpRight class="ml-auto text-secondary" size={16} aria-hidden="true" />
   </a>
-</section>
+  <p class="px-2 mt-3 text-xs text-secondary">
+    © {new Date().getFullYear()} {profile.name}
+  </p>
+</div>

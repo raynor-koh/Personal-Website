@@ -1,0 +1,17 @@
+---
+import BaseLayout from "./BaseLayout.astro";
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<BaseLayout title={title}>
+  <h1 class="text-4xl sm:text-5xl font-bold tracking-tight pt-6 mb-9">
+    {title}
+    <span class="text-accent" aria-hidden="true">
+      .
+    </span>
+  </h1>
+  <slot />
+</BaseLayout>

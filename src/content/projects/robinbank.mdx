@@ -10,3 +10,17 @@ order: 1
 featured: true
 draft: false
 ---
+
+## Finding a stock
+
+RobinBank is an Android app built with Flutter and Dart. The app has a search screen for finding a specific stock and a market movers screen for browsing.
+
+## Account and positions
+
+The Flutter app tracks the signed-in user and their stock positions separately. At startup, it checks whether the user has a token to decide which screen to show.
+
+## Transaction history
+
+The transaction history screen gives users a record of past activity. Positions and transaction history answer different questions. One shows what a user holds, while the other shows the transactions behind those holdings.
+
+The [Flutter entry point](https://github.com/raynor-koh/Orbital23-24/blob/HEAD/lib/main.dart) defines the screen routes and registers the two state providers.

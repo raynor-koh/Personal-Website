@@ -4,7 +4,12 @@ import { Image } from "astro:assets";
 import { NotebookText } from "@lucide/astro";
 import { recentPosts } from "../../lib/content";
 import SectionHeader from "../ui/SectionHeader.astro";
-const posts = recentPosts(await getCollection("blog")).slice(0, 3);
+interface Props {
+  showAll?: boolean;
+}
+const { showAll } = Astro.props;
+const entries = recentPosts(await getCollection("blog"));
+const posts = showAll ? entries : entries.slice(0, 3);
 const date = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
   timeZone: "UTC",
@@ -12,7 +17,13 @@ const date = new Intl.DateTimeFormat("en", {
 ---
 
 <section id="writing">
-  <SectionHeader title="From my notebook" />
+  {!showAll && (
+    <SectionHeader title="From my notebook">
+      <a class="text-sm text-accent hover:underline" href="/blog/">
+        All writing
+      </a>
+    </SectionHeader>
+  )}
   {posts.length ? (
     <ol class="mt-4 divide-y divide-line">
       {posts.map(({ data }) => (
