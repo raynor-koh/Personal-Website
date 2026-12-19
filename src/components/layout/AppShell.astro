@@ -12,7 +12,10 @@ import { PanelLeft } from "@lucide/astro";
 </a>
 <script is:inline>
   try {
-    document.documentElement.toggleAttribute("data-sidebar-collapsed", localStorage.getItem("sidebar-collapsed") === "true");
+    document.documentElement.toggleAttribute(
+      "data-sidebar-collapsed",
+      localStorage.getItem("sidebar-collapsed") === "true",
+    );
   } catch {}
 </script>
 <Sidebar />
@@ -63,17 +66,19 @@ import { PanelLeft } from "@lucide/astro";
   document.addEventListener("astro:page-load", () => {
     const button = document.querySelector<HTMLButtonElement>("#sidebar-toggle");
     if (!button) return;
-    function update() {
-      const collapsed = document.documentElement.hasAttribute("data-sidebar-collapsed");
-      button!.setAttribute("aria-expanded", String(!collapsed));
-      button!.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
-      button!.title = collapsed ? "Expand sidebar" : "Collapse sidebar";
-    }
-    update();
+    const root = document.documentElement;
+    const update = (collapsed: boolean) => {
+      button.title = collapsed ? "Expand sidebar" : "Collapse sidebar";
+      button.setAttribute("aria-label", button.title);
+      button.setAttribute("aria-expanded", String(!collapsed));
+    };
+    update(root.hasAttribute("data-sidebar-collapsed"));
     button.onclick = () => {
-      const collapsed = document.documentElement.toggleAttribute("data-sidebar-collapsed");
-      try { localStorage.setItem("sidebar-collapsed", String(collapsed)); } catch {}
-      update();
+      const collapsed = root.toggleAttribute("data-sidebar-collapsed");
+      try {
+        localStorage.setItem("sidebar-collapsed", String(collapsed));
+      } catch {}
+      update(collapsed);
     };
   });
 </script>

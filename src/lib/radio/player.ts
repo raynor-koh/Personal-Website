@@ -26,6 +26,7 @@ export function initRadio() {
   const directOnly = new Set<string>();
   const recent: Station[] = [];
   const panel = root.querySelector<HTMLDialogElement>("#listening-history")!;
+  const historyList = panel.querySelector("ol")!;
   const historyButton = button("history");
   let directory: Directory | undefined;
   let state: State = "idle";
@@ -40,8 +41,7 @@ export function initRadio() {
   let connected = false;
 
   function showHistory() {
-    const list = panel.querySelector("ol")!;
-    list.replaceChildren();
+    historyList.replaceChildren();
     for (const station of recent) {
       const item = document.createElement("li");
       const choice = document.createElement("button");
@@ -65,7 +65,7 @@ export function initRadio() {
         tune(station);
       };
       item.append(choice);
-      list.append(item);
+      historyList.append(item);
     }
   }
   historyButton.onclick = () => {
@@ -295,7 +295,7 @@ export function initRadio() {
     directory = undefined;
     history.length = 0;
     recent.length = 0;
-    panel.querySelector("ol")!.replaceChildren();
+    historyList.replaceChildren();
     directOnly.clear();
     wave?.close();
     wave = undefined;
