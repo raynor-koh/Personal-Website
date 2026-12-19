@@ -1,0 +1,26 @@
+---
+interface Props {
+  title: string;
+  explanation: string;
+  video?: string;
+  captions?: string;
+}
+const { title, explanation, video, captions } = Astro.props;
+---
+
+<figure>
+  <figcaption>{title}</figcaption>
+  <p>{explanation}</p>
+  <slot />
+  {video && (
+    <video
+      controls
+      preload="none"
+      playsinline
+      src={video}
+      aria-label={title}
+    >
+      {captions && <track kind="captions" src={captions} srclang="en" label="English" />}
+    </video>
+  )}
+</figure>

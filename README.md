@@ -1,1 +1,44 @@
-This is a repository for my personal website www.raynorkoh.dev
+# Raynor Koh’s personal website
+
+[www.raynorkoh.dev](https://www.raynorkoh.dev) is a static portfolio and technical blog built with Astro 7, MDX, TypeScript 6 and Tailwind CSS 4.
+
+The home page highlights selected projects, recent writing, work experience and education. Visitors can browse the full project list at `/projects/`, filter articles by topic at `/blog/` and subscribe at `/rss.xml`.
+
+## Run locally
+
+Install Bun and Node.js 22.23.4 or newer. From the repository root, run
+
+```sh
+bun install --frozen-lockfile
+bun run dev --background
+```
+
+Open [localhost:4321](http://localhost:4321). Use `bun run dev status` to check the server, `bun run dev logs` to inspect its output and `bun run dev stop` to stop it.
+
+## Update the site
+
+| Change                  | Where to edit                                                                                 |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| Bio and social links    | [Profile](src/data/profile.ts) and [home introduction](src/components/home/HeroSection.astro) |
+| Work and education      | [Experience](src/data/experience.ts) and [education](src/data/education.ts)                   |
+| Navigation              | [Navigation entries](src/data/navigation.ts)                                                  |
+| Projects                | [Project MDX files](src/content/projects/)                                                    |
+| Articles and topics     | [Writing guide](WRITING.md)                                                                   |
+| Theme and shared styles | [Global CSS](src/styles/global.css)                                                           |
+
+To add a project, copy an existing MDX file under a new filename and update its metadata and body. The filename determines the project URL. Set `draft: true` while editing. The home page shows up to three published projects marked `featured: true`, with lower `order` values first. See the [collection schemas](src/content.config.ts) for the available fields.
+
+## World Radio
+
+Select **Try radio** to start listening. The browser fetches stations from Radio Browser and plays streams directly, so no API key or backend is required. Live playback needs an internet connection and depends on station availability. The player stays active during site navigation and lets listeners revisit recent stations.
+
+## Verify and deploy
+
+```sh
+bun run check
+bun test
+bun run build
+bun run preview
+```
+
+The build writes the static site to `dist/`. Deploy that directory to Cloudflare Pages. See the [domain setup guide](cloudflare/README.md) for redirects and canonical domain checks.

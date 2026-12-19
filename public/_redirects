@@ -1,0 +1,6 @@
+/experience /#experience 301
+/experience/ /#experience 301
+/writing /blog/ 301
+/writing/* /blog/:splat 301
+/about / 301
+/about/ / 301

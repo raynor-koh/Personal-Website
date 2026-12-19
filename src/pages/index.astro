@@ -1,0 +1,21 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import HeroSection from "../components/home/HeroSection.astro";
+import FeaturedProjects from "../components/home/FeaturedProjects.astro";
+import RecentWriting from "../components/home/RecentWriting.astro";
+import ExperiencePreview from "../components/home/ExperiencePreview.astro";
+import Education from "../components/home/Education.astro";
+---
+
+<BaseLayout
+  title="Portfolio and writing"
+  description="Explore Raynor Koh’s web and mobile projects, technical writing, work experience and education."
+>
+  <div class="space-y-11 sm:space-y-14">
+    <HeroSection />
+    <FeaturedProjects />
+    <RecentWriting />
+    <ExperiencePreview />
+    <Education />
+  </div>
+</BaseLayout>

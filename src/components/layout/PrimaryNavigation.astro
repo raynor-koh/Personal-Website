@@ -1,0 +1,19 @@
+---
+import { navigation } from "../../data/navigation";
+const path = Astro.url.pathname.replace(/\/$/, "") + "/";
+---
+
+<ul class="flex lg:flex-col lg:gap-1">
+  {navigation.map(([label, url, Icon]) => (
+    <li class="flex-1 lg:flex-none">
+      <a
+        href={url}
+        aria-current={url === path ? "page" : undefined}
+        class="nav-item"
+      >
+        <Icon size={20} />
+        {label}
+      </a>
+    </li>
+  ))}
+</ul>

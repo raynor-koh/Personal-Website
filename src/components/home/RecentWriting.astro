@@ -1,0 +1,36 @@
+---
+import { getCollection } from "astro:content";
+import { NotebookText } from "@lucide/astro";
+import { recentPosts } from "../../lib/content";
+import SectionHeader from "../ui/SectionHeader.astro";
+import PostList from "../blog/PostList.astro";
+import TagFilter from "../blog/TagFilter.astro";
+interface Props {
+  showAll?: boolean;
+}
+const { showAll } = Astro.props;
+const entries = recentPosts(await getCollection("blog"));
+const posts = showAll ? entries : entries.slice(0, 3);
+const tags = showAll
+  ? [...new Set(posts.flatMap(({ data }) => data.tags))].sort()
+  : [];
+---
+
+<section id="writing">
+  {!showAll && (
+    <SectionHeader title="From my notebook">
+      <a class="text-sm text-accent hover:underline" href="/blog/">
+        All writing
+      </a>
+    </SectionHeader>
+  )}
+  {tags.length > 0 && <TagFilter tags={tags} />}
+  {posts.length ? (
+    <PostList posts={posts} nested={!showAll} />
+  ) : (
+    <div class="mt-5 flex gap-4 items-center bg-surface border rounded-2xl p-6">
+      <NotebookText class="text-accent shrink-0" size={30} />
+      <p>No articles published yet.</p>
+    </div>
+  )}
+</section>

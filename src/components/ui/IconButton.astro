@@ -1,0 +1,14 @@
+---
+interface Props {
+  label: string;
+}
+---
+
+<button
+  type="button"
+  aria-label={Astro.props.label}
+  title={Astro.props.label}
+  class="grid place-items-center size-10 rounded-full hover:bg-elevated"
+>
+  <slot />
+</button>

@@ -1,0 +1,14 @@
+---
+interface Props {
+  tags: string[];
+}
+---
+
+{Astro.props.tags.map((tag) => (
+  <a
+    href={`/blog/?topic=${encodeURIComponent(tag)}`}
+    class="text-accent text-sm hover:underline"
+  >
+    #{tag}
+  </a>
+))}

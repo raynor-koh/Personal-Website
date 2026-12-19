@@ -1,0 +1,84 @@
+---
+import Sidebar from "./Sidebar.astro";
+import Brand from "./Brand.astro";
+import PrimaryNavigation from "./PrimaryNavigation.astro";
+import ThemeToggle from "../ui/ThemeToggle.astro";
+import SocialLinks from "./SocialLinks.astro";
+import { PanelLeft } from "@lucide/astro";
+---
+
+<a href="#main" class="fixed z-50 -top-24 left-4 bg-surface p-3 focus:top-3">
+  Skip to content
+</a>
+<script is:inline>
+  try {
+    document.documentElement.toggleAttribute(
+      "data-sidebar-collapsed",
+      localStorage.getItem("sidebar-collapsed") === "true",
+    );
+  } catch {}
+</script>
+<Sidebar />
+<div class="app-content lg:ml-60">
+  <div class="mx-auto max-w-[1360px] px-5 md:px-9 xl:px-14">
+    <header id="top" class="py-4">
+      <div class="flex items-center justify-between lg:justify-end">
+        <div class="lg:hidden">
+          <Brand />
+        </div>
+        <button
+          id="sidebar-toggle"
+          type="button"
+          aria-controls="site-sidebar"
+          aria-expanded="true"
+          aria-label="Collapse sidebar"
+          class="hidden lg:inline-flex mr-auto rounded-lg p-2 hover:bg-elevated focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          <PanelLeft size={20} aria-hidden="true" />
+        </button>
+        <ThemeToggle />
+      </div>
+      <nav aria-label="Primary" class="hidden md:block lg:hidden mt-4">
+        <PrimaryNavigation />
+      </nav>
+    </header>
+    <main id="main" tabindex="-1" class="lg:pb-12">
+      <slot />
+    </main>
+    <footer class="mt-9 pb-6 lg:hidden">
+      <SocialLinks />
+    </footer>
+  </div>
+</div>
+
+<style is:global>
+  @media (min-width: 64rem) {
+    html[data-sidebar-collapsed] #site-sidebar {
+      display: none;
+    }
+    html[data-sidebar-collapsed] .app-content {
+      margin-left: 0;
+    }
+  }
+</style>
+
+<script>
+  document.addEventListener("astro:page-load", () => {
+    const button = document.querySelector<HTMLButtonElement>("#sidebar-toggle");
+    if (!button) return;
+    const root = document.documentElement;
+    const update = (collapsed: boolean) => {
+      button.title = collapsed ? "Expand sidebar" : "Collapse sidebar";
+      button.setAttribute("aria-label", button.title);
+      button.setAttribute("aria-expanded", String(!collapsed));
+    };
+    update(root.hasAttribute("data-sidebar-collapsed"));
+    button.onclick = () => {
+      const collapsed = root.toggleAttribute("data-sidebar-collapsed");
+      try {
+        localStorage.setItem("sidebar-collapsed", String(collapsed));
+      } catch {}
+      update(collapsed);
+    };
+  });
+</script>

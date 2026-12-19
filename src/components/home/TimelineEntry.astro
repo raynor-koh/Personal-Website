@@ -1,0 +1,36 @@
+---
+interface Props {
+  period: string;
+}
+---
+
+<li class="timeline-entry relative grid gap-1 pl-6 pb-8 last:pb-0 sm:grid-cols-[11rem_1fr] sm:gap-5">
+  <p class="text-sm leading-6 text-secondary tabular-nums">
+    {Astro.props.period}
+  </p>
+  <div>
+    <slot />
+  </div>
+</li>
+<style>
+  .timeline-entry:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: 0.75rem;
+    left: 0.25rem;
+    height: 100%;
+    width: 1px;
+    background: var(--color-line);
+  }
+
+  .timeline-entry::after {
+    content: "";
+    position: absolute;
+    top: 0.5rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: var(--color-accent);
+    box-shadow: 0 0 0 4px var(--color-canvas);
+  }
+</style>

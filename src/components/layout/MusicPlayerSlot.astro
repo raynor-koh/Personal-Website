@@ -1,0 +1,239 @@
+---
+import {
+  RotateCcwClock,
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+  X,
+  Radio,
+} from "@lucide/astro";
+---
+
+<section
+  transition:persist="world-radio"
+  id="world-radio"
+  aria-label="World Radio"
+  class="player flex items-center gap-2 sm:gap-4 h-14 md:h-18 px-3 sm:px-6 text-sm"
+>
+  <button
+    id="history"
+    hidden
+    aria-label="Listening history"
+    title="Listening history"
+    aria-haspopup="dialog"
+    class="shrink-0 rounded-full grid place-items-center size-9 hover:bg-elevated text-secondary hover:text-accent"
+  >
+    <RotateCcwClock size={20} />
+  </button>
+  <div class="min-w-0" role="status" aria-atomic="true">
+    <p id="station" class="font-semibold truncate">
+      World Radio
+    </p>
+    <p id="signal" class="text-secondary text-xs truncate">
+      Discover live stations
+    </p>
+  </div>
+  <div class="wave relative min-w-0 flex-1 h-10 text-accent" aria-hidden="true">
+    <svg
+      class="absolute inset-0 size-full"
+      viewBox="0 0 600 40"
+      preserveAspectRatio="none"
+      fill="none"
+      stroke="currentColor"
+    >
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          opacity={0.2 + i * 0.09}
+          d={`M0 20 Q70 ${12 + i * 3} 120 20 T220 20 C275 ${-26 + i * 9} 310 ${66 - i * 9} 370 20 S460 ${36 - i * 4} 500 20 S560 12 600 20`}
+        />
+      ))}
+    </svg>
+    <canvas class="absolute inset-0 size-full" hidden></canvas>
+  </div>
+  <button
+    id="try-radio"
+    hidden
+    class="ml-auto shrink-0 flex items-center gap-2 rounded-full bg-accent text-canvas px-4 h-10 font-semibold hover:bg-accent-hover"
+  >
+    <Radio size={17} aria-hidden="true" /> Try radio
+  </button>
+  <noscript>Enable JavaScript to listen</noscript>
+  <div
+    id="controls"
+    hidden
+    class="ml-auto flex items-center gap-0 sm:gap-2 shrink-0"
+  >
+    <button
+      id="previous"
+      aria-label="Previous station"
+      title="Previous station"
+    >
+      <SkipBack size={18} />
+    </button>
+    <button id="play" class="bg-accent text-canvas" aria-label="Play">
+      <Play size={18} />
+      <Pause size={18} class="hidden" />
+    </button>
+    <button id="next" aria-label="Random station" title="Random station">
+      <SkipForward size={18} />
+    </button>
+    <button id="mute" aria-label="Mute">
+      <Volume2 size={18} />
+      <VolumeX size={18} class="hidden" />
+    </button>
+    <input
+      id="radio-volume"
+      class="hidden sm:block accent-accent w-24"
+      type="range"
+      min="0"
+      max="1"
+      step=".01"
+      aria-label="Radio volume"
+    />
+    <button id="stop-radio" aria-label="Close radio" title="Close radio">
+      <X size={18} />
+    </button>
+  </div>
+  <dialog
+    aria-labelledby="radio-question"
+    aria-describedby="radio-privacy"
+    class="m-auto w-[min(26rem,90vw)] rounded-2xl border p-6 bg-surface text-primary backdrop:bg-black/70"
+  >
+    <Radio class="text-accent mb-4" size={32} />
+    <h2 id="radio-question" class="text-xl font-bold">
+      Listen to World Radio?
+    </h2>
+    <p id="radio-privacy" class="my-4 leading-relaxed text-secondary">
+      Start a random live station. Your browser will connect to Radio Browser
+      and external broadcasters, which receive your IP address. Live audio may
+      use mobile data.
+    </p>
+    <div class="flex flex-wrap gap-2 justify-end">
+      <button
+        id="cancel-radio"
+        class="px-4 py-3 rounded-full hover:bg-elevated"
+      >
+        Maybe later
+      </button>
+      <button
+        id="start-radio"
+        class="px-4 py-3 rounded-full bg-accent text-canvas font-semibold hover:bg-accent-hover"
+      >
+        Start listening
+      </button>
+    </div>
+  </dialog>
+  <dialog
+    id="listening-history"
+    aria-labelledby="history-title"
+    class="m-auto w-[min(27rem,92vw)] max-h-[75dvh] rounded-2xl border bg-surface text-primary backdrop:bg-black/70"
+  >
+    <header class="sticky top-0 bg-surface border-b p-5">
+      <div class="flex items-center justify-between">
+        <h2 id="history-title" class="font-bold text-lg">
+          Listening history
+        </h2>
+        <form method="dialog">
+          <button
+            aria-label="Close history"
+            class="grid size-9 place-items-center hover:bg-elevated rounded-full"
+          >
+            <X size={18} />
+          </button>
+        </form>
+      </div>
+      <p class="text-secondary text-sm">
+        Choose a station to tune in live. Closing the radio clears this list.
+      </p>
+    </header>
+    <ol class="p-2 divide-y divide-line"></ol>
+  </dialog>
+</section>
+<script>
+  const invite = document.querySelector<HTMLButtonElement>("#try-radio")!;
+  const dialog = document.querySelector<HTMLDialogElement>(
+    'dialog[aria-labelledby="radio-question"]',
+  )!;
+  const start = document.querySelector<HTMLButtonElement>("#start-radio")!;
+  const cancel = document.querySelector<HTMLButtonElement>("#cancel-radio")!;
+  invite.hidden = false;
+  cancel.onclick = () => dialog.close();
+  let ready = false;
+  invite.onclick = async () => {
+    start.disabled = !ready;
+    dialog.showModal();
+    if (ready) return;
+    start.textContent = "Loading…";
+    try {
+      const { initRadio } = await import("../../lib/radio/player");
+      if (!ready) initRadio();
+      ready = true;
+      start.textContent = "Start listening";
+      start.disabled = false;
+    } catch {
+      start.textContent = "Radio unavailable";
+    }
+  };
+</script>
+<style>
+  .player {
+    background: linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--color-accent) 8%, transparent),
+      transparent 45%
+    );
+  }
+  .wave {
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      black 15%,
+      black 85%,
+      transparent
+    );
+  }
+  .wave:has(canvas:not([hidden])) svg {
+    display: none;
+  }
+  .player:has(#controls:not([hidden])) [role="status"] {
+    max-width: 30vw;
+  }
+  #controls button {
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  #controls button:disabled {
+    opacity: 0.35;
+  }
+  #controls button:enabled:hover {
+    background: var(--color-elevated);
+    color: var(--color-primary);
+  }
+  :global(.reading) .player {
+    height: 3.5rem;
+  }
+  @media (max-width: 639px) {
+    .player:has(#controls:not([hidden])) .wave {
+      display: none;
+    }
+    .player:has(#controls:not([hidden])) {
+      gap: 0.25rem;
+      padding-inline: 0.375rem;
+    }
+    .player:has(#controls:not([hidden])) [role="status"] {
+      max-width: none;
+      flex: 1;
+    }
+  }
+  @media (max-width: 359px) {
+    #controls button {
+      width: 2.125rem;
+    }
+  }
+</style>
