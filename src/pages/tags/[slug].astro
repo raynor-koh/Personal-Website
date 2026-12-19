@@ -33,7 +33,10 @@ interface Props {
 const { label, posts, projects } = Astro.props;
 ---
 
-<SectionLayout title={`#${label}`}>
+<SectionLayout
+  title={`#${label}`}
+  description={`Explore projects and writing about ${label} by Raynor Koh.`}
+>
   {posts.length > 0 && (
     <section class="mb-10">
       <h2 class="font-semibold text-2xl">Writing</h2>

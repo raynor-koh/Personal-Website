@@ -2,11 +2,12 @@
 import BaseLayout from "./BaseLayout.astro";
 interface Props {
   title: string;
+  description: string;
 }
 const { title } = Astro.props;
 ---
 
-<BaseLayout title={title}>
+<BaseLayout title={title} description={Astro.props.description}>
   <h1 class="text-4xl sm:text-5xl font-bold tracking-tight pt-6 mb-9">
     {title}
     <span class="text-accent" aria-hidden="true">

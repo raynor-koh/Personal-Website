@@ -257,8 +257,6 @@ export function initRadio() {
     });
   }
 
-  invite.onclick = () => dialog.showModal();
-  button("cancel-radio").onclick = () => dialog.close();
   button("start-radio").onclick = () => {
     dialog.close();
     try {

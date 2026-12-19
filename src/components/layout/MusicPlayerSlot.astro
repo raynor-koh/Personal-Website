@@ -58,7 +58,7 @@ import {
     hidden
     class="ml-auto shrink-0 flex items-center gap-2 rounded-full bg-accent text-canvas px-4 h-10 font-semibold hover:bg-accent-hover"
   >
-    <Radio size={17} /> Try radio
+    <Radio size={17} aria-hidden="true" /> Try radio
   </button>
   <noscript>Enable JavaScript to listen</noscript>
   <div
@@ -153,8 +153,30 @@ import {
   </dialog>
 </section>
 <script>
-  import { initRadio } from "../../lib/radio/player";
-  initRadio();
+  const invite = document.querySelector<HTMLButtonElement>("#try-radio")!;
+  const dialog = document.querySelector<HTMLDialogElement>(
+    'dialog[aria-labelledby="radio-question"]',
+  )!;
+  const start = document.querySelector<HTMLButtonElement>("#start-radio")!;
+  const cancel = document.querySelector<HTMLButtonElement>("#cancel-radio")!;
+  invite.hidden = false;
+  cancel.onclick = () => dialog.close();
+  let ready = false;
+  invite.onclick = async () => {
+    start.disabled = !ready;
+    dialog.showModal();
+    if (ready) return;
+    start.textContent = "Loading…";
+    try {
+      const { initRadio } = await import("../../lib/radio/player");
+      if (!ready) initRadio();
+      ready = true;
+      start.textContent = "Start listening";
+      start.disabled = false;
+    } catch {
+      start.textContent = "Radio unavailable";
+    }
+  };
 </script>
 <style>
   .player {

@@ -4,6 +4,7 @@ import Brand from "./Brand.astro";
 import PrimaryNavigation from "./PrimaryNavigation.astro";
 import ThemeToggle from "../ui/ThemeToggle.astro";
 import SocialLinks from "./SocialLinks.astro";
+import SearchLink from "../ui/SearchLink.astro";
 ---
 
 <a href="#main" class="fixed z-50 -top-24 left-4 bg-surface p-3 focus:top-3">
@@ -17,7 +18,7 @@ import SocialLinks from "./SocialLinks.astro";
         <div class="lg:hidden">
           <Brand />
         </div>
-        <span class="hidden lg:block label">Portfolio & blog</span>
+        <SearchLink />
         <ThemeToggle />
       </div>
       <nav aria-label="Primary" class="hidden md:block lg:hidden mt-4">
@@ -27,8 +28,8 @@ import SocialLinks from "./SocialLinks.astro";
     <main id="main" tabindex="-1" class="lg:pb-12">
       <slot />
     </main>
-    <div class="mt-9 pb-6 lg:hidden">
+    <footer class="mt-9 pb-6 lg:hidden">
       <SocialLinks />
-    </div>
+    </footer>
   </div>
 </div>

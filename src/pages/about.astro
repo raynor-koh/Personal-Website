@@ -4,7 +4,7 @@ import { profile } from "../data/profile";
 import { ArrowUpRight } from "@lucide/astro";
 ---
 
-<SectionLayout title="About">
+<SectionLayout title="About" description={profile.intro}>
   <section class="max-w-[65ch] space-y-5">
     <h2 class="text-2xl font-semibold">Hi, I’m {profile.name}.</h2>
     <p class="text-lg text-secondary leading-relaxed">{profile.intro}</p>

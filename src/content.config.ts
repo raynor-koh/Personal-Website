@@ -28,6 +28,7 @@ const projects = defineCollection({
       ...common,
       cover: image().optional(),
       technologies: z.array(z.string()),
+      socialImage: image().optional(),
       categories: z.array(z.string()),
       startedAt: z.coerce.date().optional(),
       completedAt: z.coerce.date().optional(),
