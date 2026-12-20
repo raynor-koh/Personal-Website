@@ -42,3 +42,5 @@ bun run preview
 ```
 
 The build writes the static site to `dist/`. Deploy that directory to Cloudflare Pages. See the [domain setup guide](cloudflare/README.md) for redirects and canonical domain checks.
+
+GitHub Actions runs unit tests, Astro checks and a build for pull requests targeting `dev` or `main` and pushes to either branch. For releases, merge `dev` into `main`; configure the connected Cloudflare Pages project to use `main` as its production branch and `dev` for preview deployments. Cloudflare Pages handles deployment separately from GitHub Actions.
