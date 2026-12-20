@@ -97,11 +97,11 @@ const updated =
         class="flex flex-wrap justify-between gap-4 mt-10 border-t pt-6"
       >
         {older && (
-          <a href={`/blog/${older.id}/`}>← Older · {older.data.title}</a>
+          <a href={`/blog/${older.id}/`}>← Next · {older.data.title}</a>
         )}
         {newer && (
           <a class="ml-auto" href={`/blog/${newer.id}/`}>
-            Newer · {newer.data.title} →
+            Previous · {newer.data.title} →
           </a>
         )}
       </nav>

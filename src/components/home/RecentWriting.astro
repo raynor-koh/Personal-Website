@@ -1,7 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import { NotebookText } from "@lucide/astro";
-import { recentPosts } from "../../lib/content";
+import { featuredPosts, recentPosts } from "../../lib/content";
 import SectionHeader from "../ui/SectionHeader.astro";
 import PostList from "../blog/PostList.astro";
 import TagFilter from "../blog/TagFilter.astro";
@@ -9,11 +9,19 @@ interface Props {
   showAll?: boolean;
 }
 const { showAll } = Astro.props;
-const entries = recentPosts(await getCollection("blog"));
-const posts = showAll ? entries : entries.slice(0, 3);
-const tags = showAll
-  ? [...new Set(posts.flatMap(({ data }) => data.tags))].sort()
-  : [];
+const entries = await getCollection("blog");
+const posts = showAll ? recentPosts(entries) : featuredPosts(entries);
+const topicCounts = new Map<string, number>();
+if (showAll) {
+  for (const { data } of posts) {
+    for (const tag of new Set(data.tags)) {
+      topicCounts.set(tag, (topicCounts.get(tag) ?? 0) + 1);
+    }
+  }
+}
+const tags = [...topicCounts]
+  .sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b))
+  .map(([tag]) => tag);
 ---
 
 <section id="writing">
@@ -30,7 +38,7 @@ const tags = showAll
   ) : (
     <div class="mt-5 flex gap-4 items-center bg-surface border rounded-2xl p-6">
       <NotebookText class="text-accent shrink-0" size={30} />
-      <p>No articles published yet.</p>
+      <p>{showAll ? "No articles published yet." : "No featured articles yet."}</p>
     </div>
   )}
 </section>

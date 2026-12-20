@@ -16,7 +16,7 @@ const Heading = nested ? "h3" : "h2";
   {posts.map(({ id, data, body }) => (
     <li
       data-tags={nested ? undefined : JSON.stringify(data.tags)}
-      class="[&[hidden]]:hidden flex items-start gap-3 sm:gap-5 py-5"
+      class="[[hidden]]:hidden flex items-start gap-3 sm:gap-5 py-5"
     >
       {data.cover ? (
         <Image

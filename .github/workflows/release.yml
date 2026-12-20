@@ -1,0 +1,45 @@
+name: Open release PR
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: release-dev-to-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Open dev to main pull request
+    if: github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Create or find release pull request
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { data: pulls } = await github.rest.pulls.list({
+              owner, repo, state: 'open', base: 'main', head: `${owner}:dev`,
+            });
+            if (pulls.length) {
+              await core.summary.addLink('Existing release pull request', pulls[0].html_url).write();
+              return;
+            }
+            const { data: comparison } = await github.rest.repos.compareCommitsWithBasehead({
+              owner, repo, basehead: 'main...dev',
+            });
+            if (!comparison.ahead_by) {
+              await core.summary.addRaw('No commits to release from dev.').write();
+              return;
+            }
+            const { data: pull } = await github.rest.pulls.create({
+              owner, repo, base: 'main', head: 'dev',
+              title: 'Release: dev → main',
+              body: 'Promote the current development changes to production.\n\nReview the changes and approve any pending CI workflow runs before merging. Merging into main triggers the connected Cloudflare Pages production deployment.\n\nUse a merge commit and keep the dev branch for continued development.',
+            });
+            await core.summary.addLink('Release pull request', pull.html_url).write();

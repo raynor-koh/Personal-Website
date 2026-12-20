@@ -1,0 +1,98 @@
+---
+title: "From automatic box counts to human review"
+description: "How I built a review system for uncertain box counts at FLING.AI, from HTTP long polling to WebSockets and a missing message in staging."
+publishedAt: 2026-12-19
+tags: [Distributed Systems, AI]
+draft: false
+featured: false
+---
+
+import ReviewFlow from "../../components/blog/ReviewFlow.astro"
+
+How do you catch a bad box count while the person who took the photo is still waiting for an answer?
+
+Originally, our warehouse app at FLING.AI had no review system. A warehouse worker took a photo of a stack of boxes and uploaded it over HTTP. Our Flask backend ran the computer vision team’s model and sent the predicted count straight back to the browser.
+
+The counts weren’t accurate enough for inventory work. If the model missed a row of boxes, the person holding the phone saw a number that looked just as final as a correct count. Nobody else had a chance to check it first.
+
+## Our first review page used long polling
+
+We decided to bring in a reviewer when the model failed to produce a count or returned one with low confidence. This gave us a way to catch some mistakes, though a confidently wrong prediction could still slip through.
+
+In the first version, the reviewer’s browser sent an HTTP request to Flask and waited. Flask held the request open until a photo needed checking or the request timed out. When a photo came in, the reviewer saw it alongside the model’s prediction, if there was one. They entered the correct count, and Flask passed it back to the warehouse worker.
+
+Long polling let us deliver a photo as soon as it was ready. The awkward part was keeping the reviewer available for the *next* photo. Every response or timeout meant the browser had to start another request.
+
+A warehouse worker might upload a few photos and leave within minutes. Reviewers kept the page open for hours. Even on a quiet shift, those tabs kept renewing requests. And if we used pending requests to count online reviewers, several timeouts at once could make the whole team appear to go offline.
+
+## Keeping the reviewer connected between photos
+
+For the next iteration, I used Flask-SocketIO to give the client and reviewer pages their own persistent connections. I kept the photo upload over HTTP. If the model was confident in the count, Flask could still return it straight away.
+
+When a photo needed checking, Flask pushed it to the reviewer over WebSocket. The reviewer sent the count back, and Flask completed the original client request. Between photos, the backend also sent updates as clients joined and left, so reviewers could see how many people were using the app.
+
+[Socket.IO can itself start with HTTP long polling](https://socket.io/docs/v4/how-it-works/) before upgrading to WebSocket. The difference for me was that I could write a handler for an incoming review and let Socket.IO manage the connection.
+
+## Which worker owns the socket?
+
+In staging, a reviewer could be connected and still miss a photo. When I reduced Gunicorn’s worker count from two to one, the problem disappeared. Why would that matter if everything ran on the same machine?
+
+Our services ran in Docker containers on one EC2 instance. Nginx, our reverse proxy, forwarded browser traffic to a single address for the Flask backend. Behind that address, two Gunicorn workers shared a listening socket. Either worker could accept a new connection. Nginx had no separate address for worker A or worker B.
+
+To see why that mattered, follow one photo through the system.
+
+1. **The reviewer connects.** Nginx forwards the WebSocket handshake to Gunicorn. Worker A accepts the connection. Once the upgrade succeeds, Nginx keeps relaying traffic between that browser and A. Flask-SocketIO records the reviewer’s room membership in A’s memory.
+2. **Someone else uploads a photo.** The warehouse worker’s browser sends an HTTP request through Nginx to the same backend address. This time, worker B handles it. At this point, even Flask doesn’t know whether the photo will need a review.
+3. **The model returns an uncertain count.** Worker B calls `emit()` for the reviewer’s room. B checks its own room membership and finds no connection for that reviewer. The socket is still open on A.
+
+<ReviewFlow mode="split" />
+
+The detail I’d missed was **when the review request came into existence**. By the time B decided to ask for a review, Nginx had already forwarded the upload. The review request was an event created inside Flask. No new HTTP request came through Nginx for it to route to A.
+
+That explained why the same code could work on the next upload. If A handled it, the process calling `emit()` also held the reviewer’s socket. With one worker, that was always the case.
+
+### How Redis could have reached the reviewer
+
+I tried configuring Redis as Flask-SocketIO’s message queue. With both workers subscribed to the same Redis Pub/Sub channel, the photo could take one extra hop.
+
+When B called `emit()`, Flask-SocketIO would publish the event and its destination room to Redis. A would receive that message, look up the room in its own memory and send the photo down the reviewer’s existing WebSocket. B wouldn’t need to know which worker held the socket.
+
+<ReviewFlow mode="redis" />
+
+I hit a snag before I could test that path. The browser could connect to Flask-SocketIO with the queue disabled. As soon as I enabled it, the connection failed. I traced a setup issue to the Redis image tag in our Docker configuration. Switching to `redis:alpine` got Redis running in our environment.
+
+Redis ran in its own container on the same EC2 instance. Flask could reach it directly over Docker’s internal network. Nginx handled browser traffic, so there was no reason to send Redis traffic through it.
+
+Getting Redis running still left me with a routing question. During long polling, a single Socket.IO session spans several HTTP requests. How would I make sure those requests reached the worker that knew about the session?
+
+Sticky sessions keep one browser’s polling requests together. The uploader and reviewer are two different browsers, so even perfect session affinity can still leave them on different workers.
+
+The [Flask-SocketIO deployment guide](https://flask-socketio.readthedocs.io/en/latest/deployment.html#using-multiple-workers) describes running several Gunicorn instances with one worker each. That gives Nginx separate destinations for sticky sessions. Redis then handles the case where the uploader and reviewer connect to different instances.
+
+## Why we shipped with one worker
+
+We had a proof of concept coming up with a key client who wanted to use the system. If a review request went missing, the person taking the photo would be standing there waiting while the reviewer stared at an empty page. That was the failure I most wanted to avoid.
+
+I’d already seen the missing reviews disappear in staging when I dropped Gunicorn from two workers to one. With a single worker, every upload reached the process that held the reviewer’s socket. Flask-SocketIO could look up the room locally every time. We shipped that configuration for the proof of concept and put the Redis work on hold.
+
+<ReviewFlow mode="single" />
+
+The cost was clearest when I thought about two people uploading photos at once. One worker can still handle multiple connections, but we’d given up a second process that could take on work while the first was busy. If image processing blocked the remaining worker, even a reviewer waiting on an unrelated photo could feel the delay. A worker restart would also disconnect every reviewer at once.
+
+For that proof of concept, I think the benefits outweighed the tradeoffs. We’d reproduced a failure that could derail a single review and tested a fix for it. Shipping the Redis setup would have meant validating both cross-process delivery and session routing before the client tried the system.
+
+I’d revisit that decision before rolling it out to a busier warehouse. I’d start by uploading photos concurrently and measuring how long each one took to appear on the reviewer’s screen. That would tell me when the extra capacity was worth the work of running multiple instances.
+
+## What took 15 seconds?
+
+In one test with a 4K photo, the backend took **26 milliseconds** to emit the review request. It took about **10 seconds** for the photo to appear on the reviewer’s screen. I’d timed the call to `emit()`, but the reviewer couldn’t start counting until they could see the boxes.
+
+When I tried smaller images for both inference and review, the photo appeared in about three seconds. That still left the reviewer with a practical problem. From the front, it could be hard to tell how many rows of boxes sat behind the first one. I added a view from above when a second photo was available. I also made the count field select its contents on click so the reviewer could type straight over the existing value.
+
+Across the changes, I saw the wait from upload to a reviewed count fall from roughly 15 seconds to around five, sometimes less. We changed image processing, delivery and the review form along the way, so I can’t put a number on how much WebSockets alone saved.
+
+## A connected reviewer could still be away
+
+There was another way to lose ten seconds. Someone could open the review page, walk away and leave a perfectly healthy socket behind. We’d send the photo and the client would wait for the review to time out.
+
+On the client side, we’d deliberately kept sessions short. Leaving the page ended the session, and coming back meant getting a new client ID. Our users didn’t need to resume an old count. On the reviewer side, though, we cared about something a connection ID couldn’t tell us. Was anyone there to look at the next photo?

@@ -2,40 +2,58 @@
 interface Props {
   tags: string[];
 }
+const { tags } = Astro.props;
+const visibleTags = tags.slice(0, 4);
+const moreTags = tags.slice(4).sort();
 ---
 
 <div id="tag-filter" hidden>
   <h2 class="label mb-3">Topics</h2>
-  <div
-    role="group"
-    aria-label="Filter writing by topic"
-    class="flex flex-wrap gap-2"
-  >
-    {["", ...Astro.props.tags].map((tag) => (
-      <button
-        type="button"
-        value={tag}
-        aria-pressed={!tag}
-        class="rounded-full px-4 py-2 text-sm bg-elevated hover:underline aria-pressed:bg-accent aria-pressed:text-canvas aria-pressed:font-semibold"
-      >
-        {tag || "All"}
-      </button>
-    ))}
+  <div class="sm:hidden">
+    <label class="sr-only" for="mobile-topic">Filter writing by topic</label>
+    <select id="mobile-topic" class="w-full rounded-lg border bg-elevated text-primary px-3 py-2 text-sm">
+      <option value="">All topics</option>
+      {[...tags].sort().map((tag) => <option value={tag}>{tag}</option>)}
+    </select>
+  </div>
+  <div class="hidden sm:flex flex-wrap items-center gap-2">
+    <div role="group" aria-label="Filter writing by topic" class="flex flex-wrap gap-2">
+      {["", ...visibleTags].map((tag) => (
+        <button type="button" value={tag} aria-pressed={!tag} class="rounded-full px-4 py-2 text-sm bg-elevated hover:underline aria-pressed:bg-accent aria-pressed:text-canvas aria-pressed:font-semibold">
+          {tag || "All"}
+        </button>
+      ))}
+    </div>
+    {moreTags.length > 0 && (
+      <>
+        <label class="sr-only" for="more-topics">More topics</label>
+        <select id="more-topics" class="max-w-full rounded-lg border bg-elevated text-primary px-3 py-2 text-sm">
+          <option value="">More topics</option>
+          {moreTags.map((tag) => <option value={tag}>{tag}</option>)}
+        </select>
+      </>
+    )}
   </div>
   <p role="status" class="sr-only"></p>
 </div>
 <script>
+  let cleanup: AbortController | undefined;
   document.addEventListener("astro:page-load", () => {
+    cleanup?.abort();
+    cleanup = new AbortController();
     const filter = document.querySelector<HTMLElement>("#tag-filter");
     if (!filter) return;
 
     const buttons = filter.querySelectorAll("button");
+    const selects = filter.querySelectorAll("select");
     const status = filter.querySelector('[role="status"]')!;
     const rows = document.querySelectorAll<HTMLElement>("#writing [data-tags]");
     function refresh() {
       const selected = new URLSearchParams(location.search).get("topic") || "";
       for (const button of buttons)
         button.setAttribute("aria-pressed", String(button.value === selected));
+      for (const select of selects)
+        select.value = Array.from(select.options).some((option) => option.value === selected) ? selected : "";
       let count = 0;
       for (const row of rows) {
         const tags: string[] = JSON.parse(row.dataset.tags!);
@@ -47,14 +65,16 @@ interface Props {
         ? `${count} ${count === 1 ? "article" : "articles"} shown`
         : "No articles match this topic. Select All to clear the filter.";
     }
-    for (const button of buttons)
-      button.onclick = () => {
-        const url = new URL(location.href);
-        if (button.value) url.searchParams.set("topic", button.value);
-        else url.searchParams.delete("topic");
-        history.replaceState(history.state, "", url);
-        refresh();
-      };
+    function selectTopic(topic: string) {
+      const url = new URL(location.href);
+      if (topic) url.searchParams.set("topic", topic);
+      else url.searchParams.delete("topic");
+      history.replaceState(history.state, "", url);
+      refresh();
+    }
+    for (const button of buttons) button.onclick = () => selectTopic(button.value);
+    for (const select of selects) select.onchange = () => selectTopic(select.value);
+    window.addEventListener("popstate", refresh, { signal: cleanup.signal });
     refresh();
     filter.hidden = false;
   });

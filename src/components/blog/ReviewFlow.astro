@@ -1,0 +1,71 @@
+---
+interface Props {
+  mode: "split" | "redis" | "single";
+}
+const { mode } = Astro.props;
+const split = mode === "split";
+const single = mode === "single";
+const captions = {
+  split: "Worker B emits the review locally. Only A holds the reviewer’s connection, so the photo never reaches the browser.",
+  redis: "Proposed design. B publishes the review through Redis. A receives it and forwards the photo over the existing socket.",
+  single: "The configuration we shipped. One process handles the upload and can send the photo directly to its connected reviewer.",
+};
+---
+<figure>
+  <div class="flow" role="img" aria-label={captions[mode]}>
+    <strong>Uploader</strong>
+    <strong>Reviewer</strong>
+    <span>↓ HTTP upload</span>
+    <span>{split ? "WebSocket open" : "↑ WebSocket"}</span>
+    <div class="proxy">Nginx</div>
+    <span>↓</span>
+    <span>{split ? "│" : "↑"}</span>
+    {single ? (
+      <div class="worker full">
+        <strong>One Gunicorn worker</strong>
+        <div>Inference → Review event → Socket</div>
+      </div>
+    ) : (
+      <>
+        <div class="worker"><strong>Worker B</strong>Runs inference</div>
+        <div class="worker"><strong>Worker A</strong>Holds socket</div>
+        {split ? (
+          <div class="failure">↓<br />× No local reviewer</div>
+        ) : (
+          <>
+            <span>↓ Publish</span>
+            <span>↑ Receive</span>
+            <strong class="full">Redis Pub/Sub</strong>
+          </>
+        )}
+      </>
+    )}
+  </div>
+  <figcaption>{captions[mode]}</figcaption>
+</figure>
+<style>
+  .flow {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: .35rem .6rem;
+    padding: clamp(.6rem, 3vw, 1.4rem);
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: var(--color-surface);
+    text-align: center;
+    font-size: clamp(.8rem, 2vw, .95rem);
+    line-height: 1.5;
+    color: var(--color-secondary);
+  }
+  strong { display: block; color: var(--color-primary); }
+  .proxy, .full { grid-column: 1 / -1; }
+  .proxy, .worker, .full {
+    padding: .55rem .2rem;
+    border-radius: .5rem;
+    background: var(--color-elevated);
+  }
+  .worker { border: 1px solid var(--color-line); }
+  .full { border: 1px solid var(--color-accent); }
+  .failure { color: var(--color-primary); font-weight: 600; }
+</style>

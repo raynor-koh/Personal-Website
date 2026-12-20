@@ -1,0 +1,286 @@
+---
+title: "Database Notes"
+description: "My database interview notes"
+publishedAt: 2026-12-20
+tags: [Databases, Interview Preparation]
+draft: false
+order: 1
+featured: true
+---
+
+## 1. How do primary and unique keys differ?
+
+A candidate key is a minimal set of columns that uniquely identifies a row. I choose one as the primary key. In a students table, both the generated ID and the required unique email qualify. I'd reference the ID because students can change their email addresses.
+
+A table can have one primary key and several unique constraints. Every primary key column is non-null. A unique constraint alone doesn't require a value. [PostgreSQL's constraint rules](https://www.postgresql.org/docs/current/ddl-constraints.html) allow multiple nulls by default in a unique column. Add `NOT NULL` if every student needs an email, or use `NULLS NOT DISTINCT` when nulls should count as equal for uniqueness.
+
+PostgreSQL creates unique B-tree indexes to enforce these keys. The primary key doesn't automatically sort the heap. InnoDB, by contrast, normally stores the row in the primary key's clustered index. I'd name the engine before explaining the physical layout.
+
+## 2. How would I design a schema from a spreadsheet?
+
+Suppose each row contains a student's email, a course code, the term, a section number, an instructor's name and a grade. I'd start by asking what the application needs to do.
+
+A student wants to see their timetable. An instructor wants the class list. The registrar needs to know which sections still have seats. A student can retake a course next year. That last requirement changes the design. If I record only the student and course, I can't tell the two attempts apart.
+
+A course describes what gets taught. A section is a particular offering of that course. Students and sections have a many-to-many relationship, and the grade belongs to the enrolment.
+
+```sql
+CREATE TABLE students (
+    student_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    email text NOT NULL UNIQUE
+);
+
+CREATE TABLE courses (
+    course_code text PRIMARY KEY,
+    title text NOT NULL
+);
+
+CREATE TABLE sections (
+    section_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    course_code text NOT NULL REFERENCES courses,
+    term text NOT NULL,
+    section_no integer NOT NULL,
+    capacity integer NOT NULL CHECK (capacity > 0),
+    UNIQUE (course_code, term, section_no)
+);
+
+CREATE TABLE enrolments (
+    student_id bigint REFERENCES students,
+    section_id bigint REFERENCES sections,
+    enrolled_at timestamptz NOT NULL DEFAULT now(),
+    grade text,
+    PRIMARY KEY (student_id, section_id)
+);
+```
+
+I've left teaching assignments out of this small schema. If multiple instructors can teach one section, I'd add an instructors table and a teaching assignments table linking instructors to sections.
+
+### What does normalisation actually fix?
+
+In the spreadsheet, changing a course title means updating every student's row. Deleting the last enrolment could erase the only record of a section. Creating an empty section might require a fake student. Those are update, deletion and insertion anomalies.
+
+| Normal form | What I'd check                                                                                                                                  |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1NF         | Give each enrolment its own row so I don't have to split a comma-separated list of course codes.                                                |
+| 2NF         | A non-key attribute must depend on the whole of each candidate key. A student's email depends on the student alone, so it belongs in students.  |
+| 3NF         | Avoid indirect dependencies such as section ID determining course code, which in turn determines course title. Store the title with the course. |
+| BCNF        | For every non-trivial functional dependency, the determinant must be a superkey, meaning it identifies a row uniquely.                          |
+
+The difference between 3NF and BCNF is easier to see with a separate example. Suppose each student has one tutor per subject, and each tutor teaches only one subject. In a table of student, subject and tutor, either student plus subject or student plus tutor identifies a row. All three attributes participate in candidate keys, so the table meets 3NF. Yet tutor determines subject, and a tutor can have many students. That violates BCNF.
+
+Splitting out tutor and subject removes the repeated fact. I'd still need to enforce the rule about one tutor per student per subject across the resulting tables. That's a trade-off worth mentioning in an interview.
+
+## 3. When would I use a composite primary key?
+
+The enrolments table has one primary key made up of two columns.
+
+| Student | Section | Result                                                        |
+| ------- | ------- | ------------------------------------------------------------- |
+| 17      | 42      | First enrolment succeeds                                      |
+| 17      | 43      | Same student, different section, succeeds                     |
+| 28      | 42      | Different student, same section, succeeds if capacity permits |
+| 17      | 42      | Duplicate pair, rejected                                      |
+
+The pair protects against a double click even if both requests check for an existing row before either inserts. If another table needed to reference an enrolment frequently, I might introduce an enrolment ID. I'd still keep `UNIQUE (student_id, section_id)` to protect the business rule.
+
+The third row is the catch. Our schema checks that capacity is positive. It doesn't count how many seats we've allocated.
+
+## 4. What happens inside a database when I run a query?
+
+```sql
+SELECT student_id, enrolled_at
+FROM enrolments
+WHERE section_id = 42
+ORDER BY enrolled_at
+LIMIT 20;
+```
+
+The parser checks the SQL, and the database resolves the table and column names. The planner uses statistics to estimate how many rows will match. It compares plans such as scanning the table and sorting the matches or walking an index already in the required order.
+
+The executor works with pages. In a heap, the database can put a new row on a page with enough free space. Adjacent student IDs can end up on completely different pages. The buffer pool keeps recently used pages in memory, so repeating the query may need far fewer disk reads.
+
+With an index scan, the executor follows page references down the tree, locates matching entries and visits the heap as needed to retrieve columns and check which row versions are visible. Once it finds 20 visible rows in the right order it can stop. A scan followed by a sort may need to examine every matching row first.
+
+I'd check the plan with `EXPLAIN (ANALYZE, BUFFERS)` on this SELECT. A large difference between estimated and actual rows would make me check the statistics. Buffer hits and reads tell me more about the work involved than the query duration alone.
+
+## 5. How does an index work?
+
+The existing primary key orders entries by student first, then section. That's useful for a timetable. For a class list, section 42 could appear under thousands of different students.
+
+```sql
+CREATE INDEX enrolments_roster_idx
+ON enrolments (section_id, enrolled_at)
+INCLUDE (student_id);
+```
+
+In a B+ tree, internal pages contain separator keys and pointers to child pages. Each page can point to many children, keeping the tree shallow. Leaf pages contain ordered entries and row references. Linked leaves make range scans efficient.
+
+```text
+Root chooses the page containing section 42
+                       |
+                       v
+[41, 09:00] [42, 08:30] -> [42, 09:15] [43, 08:00]
+             start here      continue    stop here
+```
+
+With the section fixed, the second key gives us enrolment time order. Including the student ID puts all the requested values in the index. PostgreSQL can sometimes skip the heap entirely when the visibility map confirms the corresponding pages are visible to everyone.
+
+A secondary index in a PostgreSQL heap points to tuple locations. An InnoDB secondary index stores the primary key, which can require a second tree lookup to fetch the row.
+
+Each extra index costs space and adds work to inserts and deletes. Updates to indexed values also require maintenance. If nearly every row matches, a sequential scan can be cheaper. I'd compare the actual plans before keeping the extra index.
+
+## 6. How do SQL and NoSQL databases differ?
+
+SQL is a query language. In this interview question, people usually mean relational databases compared with document, key-value, wide-column or graph databases.
+
+With the relational schema I can join sections, courses and enrolments to answer a new question about retakes. I describe the result in SQL and let the planner choose how to get it. A document model might instead store a course description, prerequisites and weekly syllabus together so the course page can fetch them in one read.
+
+That raises a question about ownership. If I copy the course title into every student's timetable, who updates those copies when the title changes? Embedding data can save reads while shifting work to writes or background processing. Flexible documents still have a structure that application code needs to understand.
+
+I'd ask about transaction boundaries, query patterns and deployment separately. Relational systems can distribute data across machines. Document databases can support multi-document transactions. The data model alone doesn't tell me what happens when a replica falls behind.
+
+## 7. What do ACID and BASE mean?
+
+Suppose the registration page says one seat is available. By the time I click Enrol, someone else may have taken it. I can tolerate an outdated count on the page. I'd expect a confirmation to mean I actually have a seat.
+
+ACID describes the guarantees I want from the booking transaction.
+
+- **Atomicity** means reserving a seat and recording the enrolment succeed or fail together.
+- **Consistency** means a valid transaction preserves the rules we defined. The application and database need to enforce those rules.
+- **Isolation** determines how concurrent transactions observe and affect each other.
+- **Durability** means a committed enrolment survives the failures covered by the database's durability configuration.
+
+BASE stands for basically available, soft state and eventual consistency. Imagine a cached course catalogue that remains readable while updates are delayed. Its contents can change as background updates arrive, even without another user action. Once writes stop and all updates propagate, replicas should converge.
+
+CAP asks a narrower question. During a network partition, can each side continue answering every request while behaving like a single up-to-date copy? If both sides independently promise the same last seat, we've broken that guarantee. We could require an authoritative node to accept bookings and let the disconnected side keep serving the catalogue. CAP consistency here means linearizability. ACID consistency concerns the validity of the data.
+
+## 8. How does the database implement ACID?
+
+I'd add a counter so that students competing for the same section have one row to update. For this example, assume the sections are still empty. On an existing system I'd first populate the counter from enrolments while coordinating concurrent writes.
+
+```sql
+ALTER TABLE sections
+ADD COLUMN seats_taken integer NOT NULL DEFAULT 0
+CHECK (seats_taken BETWEEN 0 AND capacity);
+```
+
+Here is the booking transaction in PostgreSQL.
+
+```sql
+BEGIN;
+
+WITH reserved AS (
+    UPDATE sections
+    SET seats_taken = seats_taken + 1
+    WHERE section_id = 42 AND seats_taken < capacity
+    RETURNING section_id
+)
+INSERT INTO enrolments (student_id, section_id)
+SELECT 17, section_id FROM reserved
+RETURNING student_id, section_id;
+
+COMMIT;
+```
+
+If the update can't reserve a seat, it returns no rows, so the insert receives no rows either. The application should report success only after receiving an inserted row and a successful commit. A missing section also produces zero rows. If the student is already enrolled and the insert violates the primary key, the transaction fails and the counter increment rolls back.
+
+At PostgreSQL's default Read Committed level, the second writer waits for the first writer's row lock. If the first commits, PostgreSQL checks the condition again against the updated row. The final seat is gone. If the first rolls back, the second can take it.
+
+The counter deliberately duplicates a fact we could calculate with `COUNT(*)`. Every cancellation must decrement it in the same transaction as the deletion. A direct insert that bypasses this path could make the two disagree. I'd restrict writes to the booking and cancellation routines and periodically compare the counter with the actual roster.
+
+### What happens if the database crashes?
+
+The updated table page can sit in memory after commit. Write-ahead logging (WAL) requires the relevant log records to reach durable storage before the corresponding changed page does. With synchronous local commit, the database also flushes the commit record before acknowledging success.
+
+After a crash, PostgreSQL can replay WAL from a checkpoint to restore changes missing from the data files. Transaction status keeps uncommitted versions invisible. A checkpoint limits recovery work. Backups and replication address other failures, such as losing the storage device itself.
+
+## 9. What do the four isolation levels prevent?
+
+Imagine I open two database sessions during registration.
+
+- A **dirty read** happens if I see another session's uncommitted grade change and it later rolls back.
+- A **non-repeatable read** happens if I read the same student's grade twice and another session commits a change in between.
+- A **phantom read** happens if I repeat a roster query and a newly committed enrolment appears among the matches.
+
+These are the minimum guarantees in the standard model. An engine can offer stronger guarantees.
+
+| Isolation level  | Dirty reads | Non-repeatable reads | Phantoms  |
+| ---------------- | ----------- | -------------------- | --------- |
+| Read Uncommitted | Possible    | Possible             | Possible  |
+| Read Committed   | Prevented   | Possible             | Possible  |
+| Repeatable Read  | Prevented   | Prevented            | Possible  |
+| Serializable     | Prevented   | Prevented            | Prevented |
+
+Locking implementations can hold read locks for different durations and protect key ranges against inserts. Multi-version concurrency control (MVCC) keeps row versions so a reader can see a consistent snapshot while another transaction writes.
+
+[PostgreSQL's isolation levels](https://www.postgresql.org/docs/current/transaction-iso.html) have two useful wrinkles. Read Uncommitted behaves like Read Committed, where each ordinary SELECT takes a new snapshot. Repeatable Read uses a stable transaction snapshot and prevents phantoms too.
+
+So why use Serializable? Go back to the original schema without a counter. Two transactions each count 29 students in a class of 30. Each inserts a different student. Neither changes a row written by the other, so both can commit under snapshot isolation. The result is 31 students. This is **write skew**.
+
+Serializable requires an outcome consistent with some serial execution. PostgreSQL tracks dependencies and can abort one transaction when it detects a dangerous pattern. The application must retry the entire transaction, including the count. The shared counter in the previous example solves this particular race by making the two writers contend for the same row.
+
+## 10. What is database sharding?
+
+Suppose registration has grown to cover hundreds of campuses. Replication gives me more copies of the same data. Sharding splits the data so each shard owns a subset. A deployment can replicate each shard for availability.
+
+The first decision I'd make is which operations should stay together.
+
+| Shard key  | What stays local            | What becomes expensive                       |
+| ---------- | --------------------------- | -------------------------------------------- |
+| Student ID | One student's timetable     | Counting seats across a class                |
+| Section ID | Seat counter and class list | Gathering one student's timetable            |
+| Campus ID  | Most campus operations      | Cross-campus queries and uneven campus sizes |
+
+For the booking transaction I'd favour section ID. Routing requests by a hash of that ID can spread sections across shards. Range partitioning can make nearby keys easier to scan, but sequential writes can concentrate on the newest range.
+
+Hashing still sends everyone booking the same popular section to one shard. Adding machines won't remove contention on its last seat. I'd measure that separately from overall database load.
+
+Queries without a shard key may have to contact every shard and combine the results. Moving data during rebalancing, enforcing uniqueness across shards and coordinating transactions that touch several shards all add complexity. I'd first check whether the problem is a missing index, expensive reads or genuinely more write traffic than one machine can handle.
+
+## 11. When would I choose PostgreSQL, MongoDB or Redis?
+
+| Database   | Example use                                            | What I'd consider                                                   |
+| ---------- | ------------------------------------------------------ | ------------------------------------------------------------------- |
+| PostgreSQL | Authoritative roster and grades                        | Foreign keys, transactions, joins and reporting                     |
+| MongoDB    | Course descriptions with different syllabus structures | Which fields are read together and how large each document can grow |
+| Redis      | Frequently viewed catalogue entries or a waiting list  | Memory usage, expiry, eviction and recovery settings                |
+
+MongoDB stores BSON documents and can index nested fields. A syllabus with a small list of weekly topics fits naturally in one document. Embedding every enrolment in that same document would concentrate writes and let the array grow with demand.
+
+Redis offers structures such as hashes, sets and sorted sets. A sorted set could order a waiting list by arrival time. If a cache entry expires, I can rebuild it from PostgreSQL. Losing a waiting list would be a different problem, so I'd decide how to persist and recover it before treating Redis as its only copy.
+
+For the application described here, I'd start with PostgreSQL. It already handles the booking transaction and roster queries, and a JSONB column could hold varying syllabus details. I'd add another database when I could identify the specific workload it would improve.
+
+## 12. What is SQL injection and how do I prevent it?
+
+SQL injection occurs when application input becomes part of the SQL instructions. Even an ordinary name such as O'Connor illustrates the problem with building SQL by joining quoted strings. The apostrophe has meaning to the SQL parser.
+
+With SQLAlchemy, I'd bind values separately from the statement.
+
+```python
+from sqlalchemy import text
+
+query = text("""
+    SELECT student_id, email
+    FROM students
+    WHERE email = :email
+""")
+
+student = session.execute(query, {"email": user_email}).one_or_none()
+```
+
+The driver handles the email as a value. Interpolating it into an f-string before passing the result to `text()` would lose that protection. An ORM can still expose unsafe raw SQL paths.
+
+A sort column needs different handling because a bound value can't stand in for an SQL identifier. I'd map the choices in the interface to known column objects.
+
+```python
+from sqlalchemy import select
+
+columns = {"email": Student.email, "id": Student.student_id}
+sort_column = columns.get(requested_sort, Student.student_id)
+rows = session.scalars(select(Student).order_by(sort_column)).all()
+```
+
+I'd also give the application role only the permissions it needs. The [OWASP SQL injection prevention guide](https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html) covers parameter binding, allow-listing and least privilege.
+
+The last question I'd ask about the booking system is how to test it. I'd set up a section with one remaining seat, open two sessions and leave the first booking uncommitted. The second should wait. Then I'd try both endings. Committing the first should leave the second with zero inserted rows. Rolling the first back should let the second succeed. In either case, I'd check that the roster and counter agree.

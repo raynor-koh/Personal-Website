@@ -1,6 +1,6 @@
 ---
 import { profile } from "../../data/profile";
-import { ArrowUpRight, Mail } from "@lucide/astro";
+import { ArrowUpRight, CircleLetterC, Mail } from "@lucide/astro";
 ---
 
 <div class="mt-auto border-t pt-4">
@@ -26,7 +26,8 @@ import { ArrowUpRight, Mail } from "@lucide/astro";
     Email
     <ArrowUpRight class="ml-auto text-secondary" size={16} aria-hidden="true" />
   </a>
-  <p class="px-2 mt-3 text-xs text-secondary">
-    © {new Date().getFullYear()} {profile.name}
-  </p>
+<p class="mt-3 flex items-center gap-1 px-2 text-xs text-secondary">
+  <CircleLetterC size={14} aria-hidden="true" />
+  <span>{new Date().getFullYear()} {profile.name}</span>
+</p>
 </div>
