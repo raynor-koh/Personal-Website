@@ -42,3 +42,9 @@ bun run preview
 ```
 
 The build writes the static site to `dist/`. Deploy that directory to Cloudflare Pages. See the [domain setup guide](cloudflare/README.md) for redirects and canonical domain checks.
+
+GitHub Actions runs unit tests, Astro checks and a build for pull requests targeting `dev` or `main` and pushes to either branch. For releases, merge `dev` into `main`; configure the connected Cloudflare Pages project to use `main` as its production branch and `dev` for preview deployments. Cloudflare Pages handles deployment separately from GitHub Actions.
+
+To prepare a release, open **Actions → Open release PR → Run workflow** and select `dev`. The workflow creates a `dev` → `main` pull request, links to an existing one, or reports that there are no commits to release. Enable **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests** for this automation. Organization policy may control this setting. Approve pending CI runs on the automated PR if GitHub requests it, then review and merge using a merge commit. Keep `dev` after merging. Cloudflare Pages deploys the resulting `main` commit.
+
+Enter an unused version such as `1.0.0` in the workflow's version input. The PR title carries it as `Release: v1.0.0`; preserve this title when merging. After CI passes on the merged `main` commit, the publish job creates its tag and GitHub Release with generated notes. Re-running the same successful publication skips the existing release. Cloudflare deployment runs independently, so a GitHub Release does not confirm deployment success.
