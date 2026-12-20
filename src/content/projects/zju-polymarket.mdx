@@ -1,0 +1,32 @@
+---
+title: ZJU-PolyMarket
+description: A decentralized prediction market with ERC-20 tokens, NFT tickets, and an on-chain order book.
+technologies: [Solidity, Hardhat, Next.js, React, TypeScript, ethers.js]
+categories: [Web3]
+status: completed
+githubUrl: https://github.com/raynor-koh/ZJU-CS3159M-2025-DApp
+order: 1
+featured: true
+draft: false
+---
+
+ZJU-PolyMarket is a decentralized prediction-market application built for Zhejiang University’s CS3159M blockchain course. An administrator creates markets with multiple outcomes and an oracle; participants use **EasyToken (EZT)** to buy NFT tickets, trade tickets before resolution, and claim an equal share of the prize pool when their outcome wins.
+
+## How it works
+
+- **Token faucet:** `EasyToken` is an ERC-20 token. Each address can claim a one-time test allocation of 100,000 EZT.
+- **Market creation:** An address with `ADMIN_ROLE` creates a market with at least two options, per-option ticket prices, an oracle, an optional resolution timestamp, and an optional initial prize pool.
+- **Ticket purchase:** Buying an option transfers its EZT price into the market pool and mints an ERC-721 ticket encoding the market and option.
+- **Secondary trading:** Ticket holders can list and cancel listings or buy another player’s ticket using EZT. The ticket NFT moves to the buyer, so its current holder is eligible to claim if it wins.
+- **On-chain order book:** Listings are grouped by market, option, and price. Price levels are returned in ascending order, with functions to inspect available ticket IDs and quantities. `buyAtBestPrice` selects the lowest-priced listing from another seller.
+- **Resolution and payouts:** The designated oracle can resolve after the configured timestamp; an administrator can resolve at any time. Each winning ticket can claim `prizePool / winningTickets` in EZT.
+
+## Implementation
+
+The contracts are in `contracts/`: `EasyToken.sol` handles the test currency, `EasyBet.sol` manages markets, tickets, listings, the order book, resolution, and claims, and `TicketNFT.sol` implements the ticket collection. `EasyBet` uses OpenZeppelin role-based access control, enumerable sets for order-book data, and reentrancy guards on token and ticket purchase flows. The frontend is a Next.js application in `frontend/` and connects through MetaMask to a local Ganache network.
+
+## Run locally
+
+The repository README documents the local setup: run Ganache, configure its account in Hardhat, compile and deploy the contracts, copy the deployed addresses and generated ABIs into the frontend, then build and start the Next.js app at `localhost:3000`.
+
+See the [source repository](https://github.com/raynor-koh/ZJU-CS3159M-2025-DApp) for setup instructions, implementation details, and transaction screenshots.
