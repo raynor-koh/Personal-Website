@@ -38,3 +38,55 @@ jobs:
 
       - name: Build website
         run: bun run build
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Publish version from merged release PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const sha = context.sha;
+            const pulls = await github.paginate(github.rest.repos.listPullRequestsAssociatedWithCommit, {
+              owner, repo, commit_sha: sha,
+            });
+            const pull = pulls.find(p => p.merged_at && p.base.ref === 'main' &&
+              p.head.ref === 'dev' && p.head.repo?.full_name === `${owner}/${repo}` &&
+              p.merge_commit_sha === sha);
+            if (!pull) {
+              core.info('This commit is not a merged dev-to-main release PR.');
+              return;
+            }
+            const match = /^Release: (v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/.exec(pull.title);
+            if (!match) {
+              core.info('No version in PR title; expected Release: v1.0.0.');
+              return;
+            }
+            const tag = match[1];
+            try {
+              const { data: release } = await github.rest.repos.getReleaseByTag({ owner, repo, tag });
+              if (release.target_commitish !== sha) throw new Error(`${tag} already belongs to another commit.`);
+              core.info(`${tag} has already been published for this commit.`);
+              return;
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+            try {
+              await github.rest.git.getRef({ owner, repo, ref: `tags/${tag}` });
+              throw new Error(`${tag} already exists. Choose an unused version.`);
+            } catch (error) {
+              if (error.status !== 404) throw error;
+            }
+            const { data: release } = await github.rest.repos.createRelease({
+              owner, repo, tag_name: tag, target_commitish: sha,
+              name: tag, generate_release_notes: true,
+            });
+            await core.summary.addLink('Published release', release.html_url).write();
