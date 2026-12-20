@@ -2,6 +2,11 @@ name: Open release PR
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (for example, 1.0.0)'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -20,13 +25,23 @@ jobs:
     steps:
       - name: Create or find release pull request
         uses: actions/github-script@v7
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
         with:
           script: |
             const { owner, repo } = context.repo;
+            const version = process.env.RELEASE_VERSION;
+            if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
+              throw new Error('Enter a version such as 1.0.0, without a v prefix.');
+            }
+            const title = `Release: v${version}`;
             const { data: pulls } = await github.rest.pulls.list({
               owner, repo, state: 'open', base: 'main', head: `${owner}:dev`,
             });
             if (pulls.length) {
+              if (pulls[0].title !== title) {
+                throw new Error(`An existing release PR uses a different version: ${pulls[0].html_url}. Update or close it before choosing another version.`);
+              }
               await core.summary.addLink('Existing release pull request', pulls[0].html_url).write();
               return;
             }
@@ -39,7 +54,7 @@ jobs:
             }
             const { data: pull } = await github.rest.pulls.create({
               owner, repo, base: 'main', head: 'dev',
-              title: 'Release: dev → main',
+              title,
               body: 'Promote the current development changes to production.\n\nReview the changes and approve any pending CI workflow runs before merging. Merging into main triggers the connected Cloudflare Pages production deployment.\n\nUse a merge commit and keep the dev branch for continued development.',
             });
             await core.summary.addLink('Release pull request', pull.html_url).write();
