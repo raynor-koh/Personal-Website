@@ -5,6 +5,7 @@ import ThemeToggle from "../components/ui/ThemeToggle.astro";
 import Brand from "../components/layout/Brand.astro";
 import { profile } from "../data/profile";
 import { navigation } from "../data/navigation";
+import { ArrowLeft, ArrowUpRight, CircleLetterC } from "@lucide/astro";
 interface Props {
   title: string;
   description: string;
@@ -31,39 +32,38 @@ const sections = headings.filter((h) => h.depth === 2);
   <a href="#main" class="fixed z-50 -top-24 left-4 bg-surface p-3 focus:top-3">
     Skip to content
   </a>
-  <div class="mx-auto max-w-[824px] px-5 sm:px-8">
+  <div class="mx-auto max-w-206 px-5 sm:px-8">
     <header class="flex flex-wrap items-center gap-x-6 gap-y-3 py-5 border-b">
       <Brand />
       <nav
         aria-label="Primary"
-        class="order-last sm:order-none flex w-full sm:w-auto sm:ml-auto gap-5 text-sm text-secondary"
+        class="order-last sm:order-0 flex w-full sm:w-auto sm:ml-auto gap-5 text-sm text-secondary"
       >
-        {navigation
-          .map(([label, url]) => (
-            <a
-              href={url}
-              aria-current={url === index ? "location" : undefined}
-              class="hover:text-accent [&[aria-current]]:text-primary"
-            >
-              {label}
-            </a>
-          ))}
+        {navigation.map(([label, url]) => (
+          <a
+            href={url}
+            aria-current={url === index ? "location" : undefined}
+            class="hover:text-accent aria-[current]:text-primary"
+          >
+            {label}
+          </a>
+        ))}
       </nav>
       <div class="ml-auto sm:ml-0 flex items-center">
         <ThemeToggle />
       </div>
     </header>
     <main id="main" tabindex="-1" class="py-10 sm:py-14 relative">
-      <a class="text-sm text-secondary hover:text-accent" href={index}>
-        ← Back to {section.toLowerCase()}
+      <a
+        class="inline-flex items-center gap-2 rounded-md text-sm text-secondary transition-colors hover:text-accent focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-accent"
+        href={index}
+      >
+        <ArrowLeft size={16} aria-hidden="true" />
+        Back to {section.toLowerCase()}
       </a>
       <article>
         <header class="mt-7 space-y-5 border-b pb-7">
-          <h1
-            class="font-bold tracking-tight text-4xl sm:text-5xl"
-          >
-            {title}
-          </h1>
+          <h1 class="font-bold tracking-tight text-4xl sm:text-5xl">{title}</h1>
           <p
             hidden={Astro.props.showDescription === false}
             class="text-lg text-secondary leading-relaxed"
@@ -98,11 +98,23 @@ const sections = headings.filter((h) => h.depth === 2);
         <slot name="related" />
       </article>
     </main>
-    <footer class="border-t py-6 text-sm text-secondary flex justify-between">
-      <span>
-        © {new Date().getFullYear()} {profile.name}
-      </span>
-      <a href={profile.github}>GitHub ↗</a>
+    <footer class="flex items-center justify-between gap-4 border-t py-6 text-sm text-secondary">
+      <p class="flex items-center gap-1 px-2 text-xs">
+        <CircleLetterC size={14} aria-hidden="true" />
+        <span>
+          {new Date().getFullYear()} {profile.name}
+        </span>
+      </p>
+
+      <a
+        href={profile.github}
+        target="_blank"
+        rel="noreferrer"
+        class="inline-flex items-center gap-1 rounded-sm hover:text-accent focus-visible:outline focus-visible:outline-offset-4 focus-visible:outline-accent"
+      >
+        GitHub
+        <ArrowUpRight size={14} aria-hidden="true" />
+      </a>
     </footer>
   </div>
 </BaseLayout>
