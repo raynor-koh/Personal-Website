@@ -22,14 +22,23 @@ export function featuredProjects(projects: Project[]) {
   return publishedProjects(projects).filter((p) => p.data.featured);
 }
 
+function publicationDay(post: Post) {
+  return Math.floor(post.data.publishedAt.getTime() / 86_400_000);
+}
+
 export function recentPosts(posts: Post[]) {
   return posts
     .filter(published)
     .sort(
       (a, b) =>
-        b.data.publishedAt.getTime() - a.data.publishedAt.getTime() ||
+        publicationDay(b) - publicationDay(a) ||
+        (b.data.order ?? -Infinity) - (a.data.order ?? -Infinity) ||
         a.id.localeCompare(b.id),
     );
+}
+
+export function featuredPosts(posts: Post[]) {
+  return recentPosts(posts).filter((post) => post.data.featured);
 }
 
 function topics({ data }: Entry) {
