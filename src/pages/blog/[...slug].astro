@@ -12,27 +12,20 @@ import TopicLinks from "../../components/blog/TopicLinks.astro";
 import CopyCode from "../../components/blog/CopyCode.astro";
 export async function getStaticPaths() {
   const posts = recentPosts(await getCollection("blog"));
-  return posts.map((post, index) => {
-    const older = posts[index + 1],
-      newer = posts[index - 1];
-    const suggestions = related(
-      post,
-      posts.filter((p) => p !== older && p !== newer),
-    );
+  return posts.map((post) => {
+    const suggestions = related(post, posts);
     return {
       params: { slug: post.id },
-      props: { post, older, newer, suggestions },
+      props: { post, suggestions },
     };
   });
 }
 type Post = CollectionEntry<"blog">;
 interface Props {
   post: Post;
-  older?: Post;
-  newer?: Post;
   suggestions: Post[];
 }
-const { post, older, newer, suggestions } = Astro.props;
+const { post, suggestions } = Astro.props;
 const { data } = post;
 const { Content, headings } = await render(post);
 const project = data.project ? await getEntry(data.project) : undefined;
@@ -90,21 +83,6 @@ const updated =
           </a>
         ))}
       </section>
-    )}
-    {(older || newer) && (
-      <nav
-        aria-label="More articles"
-        class="flex flex-wrap justify-between gap-4 mt-10 border-t pt-6"
-      >
-        {older && (
-          <a href={`/blog/${older.id}/`}>← Next · {older.data.title}</a>
-        )}
-        {newer && (
-          <a class="ml-auto" href={`/blog/${newer.id}/`}>
-            Previous · {newer.data.title} →
-          </a>
-        )}
-      </nav>
     )}
   </Fragment>
 </ArticleLayout>
