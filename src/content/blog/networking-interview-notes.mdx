@@ -1,0 +1,336 @@
+---
+title: "Computer Networks Notes"
+description: "My networking interview notes"
+publishedAt: 2026-12-20
+tags: [Networking, Interview Preparation]
+draft: false
+order: 2
+---
+
+## 1. What happens when you type `google.com` into your browser and press Enter?
+
+For a first pass, I'll assume a fresh HTTPS connection over TCP, an IPv4 network and empty caches.
+
+> The browser interprets the address, resolves the hostname and connects to a server on port 443. It uses TLS to verify the server's identity and establish encryption, then sends an HTTP request for `/`. The server might redirect the browser or return HTML. As the HTML arrives, the browser starts building the page and requesting the other resources it discovers.
+
+There are several places where a second visit can take a shorter path. A fresh cached response can save the entire request. A reusable connection can save both handshakes. A cached DNS answer saves a lookup but still leaves the browser needing a connection if the previous one closed.
+
+The browser also has decisions to make before sending anything. It distinguishes a search from a URL and processes internationalised hostnames, which may require Punycode. For `google.com`, the name is already ASCII. An HTTPS-first policy can try HTTPS directly. A remembered or preloaded HSTS policy requires HTTPS even if I enter an HTTP URL. Preloading matters because a first visit over plain HTTP would otherwise be vulnerable before the browser learned the policy from a secure response.
+
+## 2. How did my laptop get its own IP address?
+
+Usually this happened when I joined the network. For a new [DHCPv4 lease](https://www.rfc-editor.org/rfc/rfc2131), I remember the exchange as DORA.
+
+1. **Discover.** With no address yet, the laptop broadcasts from `0.0.0.0:68` to `255.255.255.255:67` over UDP.
+2. **Offer.** A server proposes an address, lease duration and configuration. There may be several offers.
+3. **Request.** The laptop broadcasts its choice, identifying the requested address and selected server. The other servers can release their offers.
+4. **Acknowledge.** The selected server confirms the lease. After checking for conflicts, the laptop can use the address. A negative acknowledgement sends it back to discovery.
+
+The client listens on UDP port 68 and the server on 67. Replies can be broadcast or unicast depending on the client's ability to receive them. A client renewing an existing lease can often contact its server directly.
+
+I'll use this example throughout. The public addresses are reserved for documentation.
+
+```text
+Laptop          192.168.10.25/24
+Default gateway 192.168.10.1
+DNS resolver    192.168.10.53
+Web server      203.0.113.80
+```
+
+## 3. Does DNS depend on DHCP?
+
+I could enter all three local addresses and the subnet mask manually and DNS would still work. DHCP saves me from doing that on every device.
+
+The more interesting case is an office with separate VLANs. A switch floods the initial broadcast within its VLAN. A router generally stops it there. How can one DHCP server at `10.20.30.40` serve all three networks?
+
+```text
+VLAN 10    192.168.10.0/24
+VLAN 20    192.168.20.0/24
+VLAN 30    192.168.30.0/24
+```
+
+A DHCP relay on each gateway forwards the request to the central server. On Cisco equipment, the interface configuration might include `ip helper-address 10.20.30.40`. For my laptop, the relay can put `192.168.10.1` in the gateway address field, `giaddr`. The server uses that information to choose the VLAN 10 pool and sends its reply through the relay.
+
+## 4. Whose MAC address does ARP look up?
+
+A typical Ethernet MAC address is 48 bits long and identifies an interface on the local link. Software can change it, and devices can randomise it. The routing table determines which interface and next hop to use before [ARP](https://www.rfc-editor.org/rfc/rfc826) resolves a local IPv4 address.
+
+For my DNS query, `192.168.10.53` is on the same /24. If there's no usable ARP cache entry, the laptop sends this request.
+
+```text
+Ethernet destination  ff:ff:ff:ff:ff:ff
+ARP sender            192.168.10.25 at 02:00:00:00:00:25
+ARP question          Who has 192.168.10.53?
+ARP reply             192.168.10.53 is at 02:00:00:00:00:53
+```
+
+The broadcast address belongs in the Ethernet header. The target hardware address inside the request is unknown and commonly zeroed. A switch learns the source MAC and floods the broadcast to other ports in the VLAN. The resolver usually replies by unicast. The laptop caches the mapping until it ages out or needs refreshing.
+
+Now change the destination to the web server.
+
+| Traffic        | Destination IP | Ethernet destination |
+| -------------- | -------------- | -------------------- |
+| DNS query      | 192.168.10.53  | Resolver's MAC       |
+| Web connection | 203.0.113.80   | Gateway's MAC        |
+
+The gateway removes the local frame, looks up the destination IP and builds a new frame for its next link. If I configured an external DNS resolver, even the first DNS query would go to the gateway's MAC.
+
+## 5. How does DNS find an answer?
+
+A browser or operating system may already have an answer. Depending on configuration, local host mappings or a browser's encrypted DNS resolver can also affect the lookup.
+
+For a cold lookup, my laptop asks a recursive resolver to find the answer. The resolver can then make a series of iterative queries.
+
+1. A root server refers it to servers responsible for `.com`.
+2. A `.com` server refers it to the authoritative nameservers for `google.com`.
+3. An authoritative server returns the requested records or information the resolver can follow, such as an alias.
+
+The root is the trailing dot in `google.com.`. A zone is the part of the namespace an authority manages. Delegation lets another set of nameservers manage a child zone. A resolver that already has the delegation cached can skip the earlier steps.
+
+| Record    | What it tells the resolver                               |
+| --------- | -------------------------------------------------------- |
+| A or AAAA | An IPv4 or IPv6 address                                  |
+| CNAME     | Another name to resolve                                  |
+| NS        | Which nameservers serve a zone                           |
+| MX        | Which hosts accept mail for a domain                     |
+| SOA       | Zone administration details, including the serial number |
+
+The [DNS hierarchy](https://www.rfc-editor.org/rfc/rfc1034) lets different organisations maintain their own records. Each cached record has a time to live. That TTL measures seconds of cache validity. The IPv4 TTL we'll see in traceroute limits forwarding hops.
+
+Traditional DNS uses port 53 over UDP or TCP. If a UDP response has the truncation flag set, the client can retry over TCP. DNS over HTTPS carries the query in an HTTPS exchange.
+
+## 6. How does NAT get the reply back to my laptop?
+
+Suppose two laptops choose the same source port and connect to the same server. A home router doing network address and port translation could record these mappings.
+
+```text
+Private endpoint      Public endpoint      Remote endpoint
+192.168.10.25:51000   198.51.100.7:62001   203.0.113.80:443
+192.168.10.26:51000   198.51.100.7:62002   203.0.113.80:443
+```
+
+The router rewrites the outgoing source address and, where necessary, the port. When a TCP reply arrives for port 62002, the matching entry tells it to rewrite the destination to `192.168.10.26:51000`. The second laptop gets the reply. The mapping expires when the router clears that connection's state.
+
+This lets many devices share a public IPv4 address. Firewall rules separately determine what traffic is permitted.
+
+## 7. How do routers decide which path to take?
+
+Suppose A can reach C directly at cost 8. A to B costs 2 and B to C costs 3. Both algorithms below can discover the route through B at cost 5. The difference is what A needs to know.
+
+**Link state.** Routers advertise their links and costs throughout an area. With that topology, A runs Dijkstra's algorithm. It starts with B at 2 and C at 8. It settles B first, then improves C's cost to 5 via B. OSPF uses this approach.
+
+**Distance vector.** A knows its cost to B and learns that B advertises a cost of 3 to C. It applies the Bellman-Ford update by comparing its current estimate with the cost through each neighbour.
+
+```text
+Cost via B = cost(A, B) + B's advertised cost to C
+           = 2 + 3 = 5
+Best cost  = min(8, 5) = 5
+```
+
+If B's cost rises to 10, the direct route at 8 wins once A learns the change. Neighbours can temporarily disagree while updates propagate. Stale advertisements can even create loops.
+
+The forwarding table lets A send a packet to B without running a graph algorithm for each arrival. Routers generally choose the longest matching destination prefix. Between autonomous systems, BGP also reflects business and routing policies, so a geographically shorter route can lose.
+
+## 8. What does TCP give me that UDP doesn't?
+
+When the browser opens an IPv4 TCP socket, the operating system can use a stream socket (`AF_INET`, `SOCK_STREAM`) and select a local port such as 51000. The TCP segment goes inside an IP packet, which goes inside a frame for the next link.
+
+The first exchange synchronises two independent sequence numbers.
+
+```text
+Laptop -> Server   SYN       seq=100
+Server -> Laptop   SYN, ACK  seq=500  ack=101
+Laptop -> Server   ACK       seq=101  ack=501
+```
+
+Each SYN consumes one sequence number. If the laptop now sends 300 bytes starting at 101, the server can acknowledge 401. That's the next byte it expects. An ACK tells me the receiving TCP stack accepted the bytes. I still need an application response to know whether a database write succeeded.
+
+TCP delivers an ordered byte stream. Two writes can arrive in one read, or one write can require several reads. The application needs a way to recognise message boundaries. UDP preserves datagram boundaries but provides no built-in handshake, ordering, retransmission or congestion control.
+
+I'd want every byte of a download or SSH session. In a voice call, a missing audio sample may be useless by the time a retransmission arrives. A game can discard a stale position update when a newer one arrives, while still needing reliable delivery for a purchase. The choice depends on what the message means.
+
+TCP can close one direction at a time. The laptop sends FIN, the server acknowledges it, finishes sending its own data and sends FIN. The laptop acknowledges that FIN. The server can combine its ACK and FIN, so four logical steps needn't mean four packets.
+
+## 9. What's in each transport header?
+
+UDP's eight-byte header has four 16-bit fields. The length covers the header and payload. The checksum helps detect corruption.
+
+```text
+| Source port | Destination port |
+| Length      | Checksum         |
+```
+
+TCP starts at 20 bytes. The extra fields explain much of its behaviour.
+
+| TCP field                            | Why it's there                                                                |
+| ------------------------------------ | ----------------------------------------------------------------------------- |
+| Source and destination ports         | Identify endpoints together with the IP addresses                             |
+| Sequence and acknowledgement numbers | Locate bytes in the stream and report the next expected byte                  |
+| Data offset                          | Locate the payload after a variable-length header                             |
+| SYN, ACK, FIN, RST                   | Start, acknowledge, finish a direction or reset a connection                  |
+| PSH, URG and urgent pointer          | Request prompt delivery or indicate urgent data                               |
+| Window                               | Advertise receive capacity                                                    |
+| Checksum                             | Detect corruption in the segment and relevant addressing information          |
+| Options                              | Negotiate maximum segment size, window scaling and selective acknowledgements |
+
+Suppose five segments carry 100 bytes each starting at byte 1. Segment three goes missing. After receiving four and five, the receiver still acknowledges 201. With selective acknowledgement (SACK), it can also report that bytes 301 through 500 arrived. The sender can fill the gap without resending those later bytes. Once the gap closes, the cumulative ACK jumps to 501.
+
+A timeout can trigger retransmission. Classic fast retransmit can act on three duplicate ACKs sooner. In this five-segment example only two later segments arrived, so those arrivals alone wouldn't give us three duplicate ACKs.
+
+## 10. Why does TCP need two windows?
+
+Imagine the server is sending a large response. My laptop advertises a receive window (`rwnd`) of 64 KiB, but the server's congestion window (`cwnd`) is 16 KiB. With 10 KiB outstanding, how much more can the server send?
+
+```text
+Approximate limit = min(64, 16) = 16 KiB
+Remaining room    = 16 - 10     =  6 KiB
+```
+
+The receiver controls flow by advertising buffer space. The sender controls congestion by estimating how much traffic the path can sustain. If my application stops reading, the advertised window can fall to zero even on an idle network. Window scaling lets TCP advertise more space than the original 16-bit field can express.
+
+In [classic TCP congestion control](https://www.rfc-editor.org/rfc/rfc5681), slow start can roughly double the window per round trip as ACKs arrive. After the slow-start threshold, Reno's congestion avoidance grows by roughly one maximum segment per round trip. Loss detected through duplicate ACKs typically leads to a multiplicative reduction. A retransmission timeout can cause a much sharper drop.
+
+CUBIC uses elapsed time and the previous maximum to shape growth. After a reduction it grows quickly towards the old maximum, slows near it, then probes more aggressively beyond it. That helps on paths where adding one segment per round trip would take a long time to regain capacity.
+
+## 11. Where does the 14 KB rule come from?
+
+Assume an Ethernet MTU of 1,500 bytes, 20-byte IPv4 and TCP headers without options, and an initial congestion window of ten full-sized segments.
+
+```text
+1,500 - 20 - 20 = 1,460 bytes per segment
+10 x 1,460      = 14,600 bytes, about 14.3 KiB
+```
+
+The server can send that first batch before acknowledgements open up more room. If the browser can discover a critical stylesheet in the first batch, it can start fetching it earlier. If the link sits after a large inline script, it may have to wait for more HTML.
+
+I'd look at the compressed bytes transferred and where the critical content appears. Headers, TLS overhead, TCP options, connection reuse and the actual initial window all affect the calculation. A source file measuring 14 KB doesn't guarantee a one-round-trip page load.
+
+## 12. What happens if an IP packet is too large?
+
+The MTU limits the size of an IP packet on a link. TCP's maximum segment size (MSS) concerns the TCP payload. To see the difference, take a 4,000-byte IPv4 packet with a 20-byte header and send it across a link with a 1,500-byte MTU, allowing fragmentation.
+
+| Fragment | Payload bytes | Total bytes | Offset in 8-byte units | More fragments |
+| -------- | ------------- | ----------- | ---------------------- | -------------- |
+| First    | 1,480         | 1,500       | 0                      | 1              |
+| Second   | 1,480         | 1,500       | 185                    | 1              |
+| Third    | 1,020         | 1,040       | 370                    | 0              |
+
+The original payload was 3,980 bytes. Each fragment gets its own IP header. The receiver groups fragments using the identification field along with the addresses and protocol. It places the third piece at byte `370 × 8 = 2,960`. Losing one piece prevents reassembly of the entire datagram.
+
+With Don't Fragment set, an IPv4 router that can't forward the packet drops it and normally returns an ICMP fragmentation-needed error. [IPv6 routers](https://www.rfc-editor.org/rfc/rfc8200) send ICMPv6 Packet Too Big. Only the IPv6 source can fragment. Path MTU discovery helps senders choose sizes that fit.
+
+## 13. What does HTTPS add to HTTP?
+
+Plain HTTP normally uses port 80. HTTPS defaults to 443 and adds confidentiality, integrity and server authentication. The TCP handshake alone can't tell me whether the machine that answered is authorised to serve `google.com`.
+
+For a full certificate-based [TLS 1.3 handshake](https://www.rfc-editor.org/rfc/rfc8446) over TCP, I'd describe the exchange like this.
+
+1. The browser sends a ClientHello with supported versions, algorithms and a key share. It can also advertise application protocols such as HTTP/2.
+2. The server selects parameters and returns its key share in ServerHello. Both sides derive handshake keys.
+3. The server sends encrypted handshake messages including its certificate chain, a signature proving possession of the corresponding private key and a Finished message.
+4. The browser checks the hostname, validity, trust chain, signature and Finished message. It sends its own Finished message. Both sides use symmetric traffic keys for application data.
+
+The distinction I want to remember is that the certificate authenticates the exchange. In this handshake both parties derive keys locally. The browser never sends a ready-made session key encrypted with the certificate's public key.
+
+## 14. How did HTTP evolve from 0.9 to 3?
+
+Here's a simplified HTTP/1.1 request after TLS has established a secure channel.
+
+```http
+GET / HTTP/1.1
+Host: google.com
+Accept: text/html
+```
+
+A reverse proxy can use the hostname to select a site. A cache might answer directly. Otherwise an application can route by method and path, check access and generate a response. A redirect sends the browser to another URL. A successful response might look like this.
+
+```http
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+ETag: "page-v1"
+Content-Length: 21
+
+<h1>Hello world!</h1>
+```
+
+On a later visit the browser can send `If-None-Match: "page-v1"`. If the representation still matches, the server can reply `304 Not Modified` without a body. The browser reuses its saved copy.
+
+Now suppose the HTML references a stylesheet and a large image. How do those requests share a connection?
+
+| Version  | What changed                                                                                                                                              |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTP/0.9 | A simple GET returned HTML. Closing the connection marked the end. There were no status codes or headers.                                                 |
+| HTTP/1.0 | Headers, status codes, media types and methods such as HEAD and POST appeared. Separate connections were typical.                                         |
+| HTTP/1.1 | Persistent connections became the default. Host enabled multiple sites to share an address. Chunked encoding allowed streaming without an upfront length. |
+| HTTP/2   | Binary frames interleave streams on one TCP connection. HPACK compresses headers.                                                                         |
+| HTTP/3   | QUIC supplies independent reliable streams over UDP and integrates TLS. QPACK handles header compression.                                                 |
+
+With HTTP/1.1 pipelining, responses must come back in request order. A slow image requested first can delay the stylesheet. Browsers commonly opened several connections instead. HTTP/2 lets the server interleave frames, but a gap in TCP's byte stream can still delay both resources.
+
+With [HTTP/3](https://httpwg.org/specs/rfc9114.html), a missing image range needn't prevent the browser from consuming a complete stylesheet on another stream. Both streams still share congestion limits. QUIC connection IDs can also let a connection survive a switch from Wi-Fi to mobile data after path validation.
+
+A fresh TCP handshake followed by a full TLS 1.3 handshake usually costs about two round trips before the request. QUIC can combine setup into one. On resumption, eligible requests may use early data, subject to replay risk.
+
+As HTML arrives, the [browser](https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/How_browsers_work) builds the DOM, discovers resources and processes styles. Layout determines sizes and positions, painting draws the elements and compositing combines layers. JavaScript can change the DOM and trigger more work. That's why a quick HTML response can still leave me staring at a blank page.
+
+## 15. How does SSH know who it's talking to?
+
+When I connect to a machine over SSH, there are two identity checks. Can I trust this host? Does this host allow me to log in?
+
+The client normally connects over TCP port 22. Both sides exchange protocol versions, negotiate algorithms and perform key exchange. The server signs exchange data with its host key. The client can check that key against a trusted fingerprint or a previously saved entry in `known_hosts`. Accepting an unfamiliar key without verifying it leaves uncertainty about that first connection.
+
+Once the protected channel is ready, the server authenticates the user. With public key authentication, my client signs session-bound request data. The server checks the signature against an authorised public key. My private key stays on my machine.
+
+The [SSH connection protocol](https://www.rfc-editor.org/rfc/rfc4251) can then carry multiple channels for a shell, commands or file transfers. Closing a shell ends that channel. Other channels may still be active.
+
+## 16. What makes an API RESTful?
+
+Suppose I request `GET /orders/42`. The order is the resource. The JSON I receive is one representation of its current state.
+
+```json
+{
+  "id": 42,
+  "status": "pending",
+  "links": [
+    { "rel": "self", "href": "/orders/42" },
+    { "rel": "cancel", "href": "/orders/42/cancellation" }
+  ]
+}
+```
+
+Once the order ships, the server can omit the cancellation link. A client that understands the media type and link relations can discover which actions are available. That's the idea behind hypermedia as the engine of application state, or HATEOAS. The server must still check that a cancellation is allowed when it receives the request.
+
+[Fielding's six REST constraints](https://ics.uci.edu/~fielding/pubs/dissertation/rest_arch_style.htm) give me a way to evaluate the rest of the design.
+
+- **Client and server** can evolve independently behind the interface.
+- **Stateless requests** carry the context needed to process them. The server can still store orders in a database.
+- **Cacheability** tells clients and intermediaries when they can reuse a response.
+- **A uniform interface** identifies resources, uses representations to manipulate them, makes messages self-descriptive and exposes available transitions through hypermedia.
+- **Layers** allow a gateway, cache or load balancer to sit between client and application.
+- **Code on demand** optionally lets the server supply executable behaviour, such as JavaScript.
+
+HTTP method semantics matter when a request times out. Repeating an identical PUT to replace a resource has the same intended effect. Retrying a POST to create an order could create two orders unless the application handles duplicates. PATCH applies a partial change and DELETE requests removal.
+
+A creation might return `201 Created` with a Location header. A successful deletion might return `204 No Content`. A stale cancellation attempt could produce `409 Conflict`, while an unavailable service might return `503`. These distinctions help the client decide what to do next.
+
+## 17. What does a successful ping prove?
+
+For IPv4, ping sends an ICMP Echo Request (type 8, code 0) and waits for an Echo Reply (type 0, code 0). Identifiers and sequence numbers help match replies with probes. The elapsed time gives a round-trip measurement, including the return path. ICMP travels directly inside IP, so there's no TCP or UDP port involved.
+
+If I ping a hostname, it first needs to resolve. If an IP responds while the name fails to resolve, I'd check the resolver configuration. If the name resolves and ping succeeds but the page still fails, I'd check the connection to port 443, the TLS handshake and the HTTP response. A host can also filter echo requests while serving HTTPS normally.
+
+## 18. How does traceroute find each hop?
+
+Traceroute deliberately sends probes that expire along the path. Each forwarding router decrements the IPv4 TTL. When it reaches zero, the router discards the packet and typically sends ICMP Time Exceeded (type 11, code 0).
+
+```text
+TTL 1   Laptop -> Gateway                         expires
+TTL 2   Laptop -> Gateway -> ISP router           expires
+TTL 3   Laptop -> Gateway -> ISP router -> Host   arrives
+```
+
+Classic UDP traceroute targets a port unlikely to be open. An ICMP Port Unreachable reply signals arrival. Windows tracert commonly uses echo requests and finishes on an Echo Reply. TCP probes are another option.
+
+The tool measures each probe's round trip from my laptop. A hostname may come from a reverse DNS lookup. An asterisk means the probe didn't get a timely response. If hop two shows asterisks and hop three answers, traffic clearly made it beyond the second hop. Routers can rate-limit replies, and different probes can follow different paths.
+
+That brings me back to the browser question. Suppose the interviewer adds, “I can ping the server, but the page won't load.” I'd ask whether they pinged the name or the IP, then look at the first failing step in the browser's network panel. A certificate error and a `503` both leave me without the page, but the `503` tells me I got far enough to exchange HTTP messages. That's where I'd start debugging.
